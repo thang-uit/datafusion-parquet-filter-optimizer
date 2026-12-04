@@ -8,6 +8,10 @@ thực thi và quyết định của từng phép quét.
 khóa sau giai đoạn phát triển. Có cải thiện trên một số truy vấn, đồng thời có
 regression và truy vấn thiếu bộ nhớ. Chưa tuyên bố tối ưu toàn cục hay tính mới.
 
+Kết quả thực đo so với DataFusion 56.0.0: **Q17 SF30 nhanh hơn 2,38×**, Taxi
+**T09 1,33×**, **T10 1,41×**, đã tính chi phí lựa chọn. T12 Taxi chậm hơn khoảng
+6,5%. Xem [kết quả, toàn bộ bảng số liệu và giới hạn](docs/results.md).
+
 ## Phiên bản và môi trường
 
 Mốc kiểm tra 04/12/2026: DataFusion **56.0.0**, DuckDB **2.0.1**, PostgreSQL **19.0**.

@@ -166,7 +166,10 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
     # A labelled log axis keeps every engine visible without hiding outliers.
     visible = stats[stats.strategy.isin(strategies)]["median_ms"]
     logarithmic = chart_prefix == "timings-engines" and visible.max() / visible.min() > 50
-    queries = sorted(stats[stats.strategy.isin(strategies)]["query"].unique())
+    # Keep failed queries on the axis too. A missing bar must never look like
+    # a zero-duration run or silently disappear from the strategy comparison.
+    runs = read_runs(folder)
+    queries = sorted(runs[runs.strategy.isin(strategies)]["query"].unique())
     # Balance panels: 12 queries should appear as 6+6, not an 11+1 layout.
     chunks = [list(chunk) for chunk in np.array_split(queries, max(1, (len(queries) + 10) // 11))]
     figure, axes = plt.subplots(len(chunks), 1, figsize=(15, 4.6 * len(chunks)), squeeze=False)
@@ -188,6 +191,17 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
                 label=LABELS[strategy],
                 edgecolor="#3B0764" if strategy == "adaptive" else "white",
                 linewidth=0.7,
+            )
+            missing = ~np.isfinite(values)
+            axis.scatter(
+                offset[missing],
+                np.full(missing.sum(), 0.025),
+                marker="x",
+                color="#BE185D",
+                s=28,
+                linewidths=1.3,
+                transform=axis.get_xaxis_transform(),
+                zorder=5,
             )
             valid = np.isfinite(errors).all(axis=0)
             axis.errorbar(
@@ -222,12 +236,16 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
     )
     figure.text(
         0.07,
-        0.008,
+        0.025,
         "Trung vị · CI bootstrap 95% khi có ≥3 lượt · gồm đăng ký, lập kế hoạch, lấy mẫu và thực thi",
         color="#64748B",
         fontsize=10,
     )
-    figure.tight_layout(rect=(0, 0.035, 1, 0.92))
+    figure.text(
+        0.07, 0.008, "×: không có nhóm đo đủ và đúng, không phải thời gian bằng 0",
+        color="#BE185D", fontsize=9,
+    )
+    figure.tight_layout(rect=(0, 0.055, 1, 0.92))
     for suffix in ["png", "svg"]:
         figure.savefig(folder / f"{chart_prefix}.{suffix}", bbox_inches="tight")
     display(figure)
@@ -257,7 +275,12 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
         )
         ax.grid(axis="y", color="#E2E8F0")
         ax.set_axisbelow(True)
-        fig.tight_layout()
+        excluded = sorted(set(queries) - set(speedup.index))
+        note = f"{len(speedup)}/{len(queries)} truy vấn đủ cặp đo hợp lệ"
+        if excluded:
+            note += " · Không tính: " + ", ".join(excluded)
+        fig.text(0.06, 0.01, note, color="#64748B", fontsize=10)
+        fig.tight_layout(rect=(0, 0.06, 1, 1))
         fig.savefig(folder / "speedup.png", bbox_inches="tight")
         display(fig)
         plt.close(fig)

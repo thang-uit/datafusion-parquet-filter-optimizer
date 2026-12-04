@@ -1,0 +1,149 @@
+{
+  "tpch-sf30": {
+    "created_utc": "2026-12-04T02:37:21.146741+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.13.15",
+    "threads": 4,
+    "memory_mib": 4096,
+    "repeats": 7,
+    "warmups": 1,
+    "timeout_seconds": 180.0,
+    "seed": 42,
+    "cache_protocol": "fresh processes; warmups; OS cache not flushed",
+    "timing_scope": "registration + planning + execution; includes adaptive probe",
+    "model_sha256": "e0ac91b3a5a47e1d59790368246149d8ac46a8c1bb7d4c47317d9b3a4cf655a4",
+    "binary_sha256": "8217211c9e974531f602de9d9ae8ff893891f863561fa9d0a01c837fca4e773f",
+    "cargo_lock_sha256": "e4115bb9ef22eb7f9d65315828d8b35c715584ee9a1b354eee60916f7875fe3b",
+    "python_lock_sha256": "51a9ea462be522bb80325e7f0b8cca6019a1e90439d0301089a447184224a835",
+    "manifest_sha256": "b4939b4516f71397791239535cd0b209ba89fc02c032d82ab879b9932732ec26",
+    "queries": {
+      "q01.sql": "75ab0a1282cbea6306a1e5d50d458d92c6955241271e756e9bc873ba301f1ed1",
+      "q02.sql": "99cb4b83c63aa2f26c90b3bfe013f85db822fde0063b0bc882c57dfab42e0531",
+      "q03.sql": "34a368c9e684717f4c34c0a5943e6250531af9cb0bd01bbc94fd134b50e68597",
+      "q04.sql": "ae724c75e8c8433dd7ff47778744e80abdfdeb1b253ed054cd54ab644162642b",
+      "q05.sql": "32d555c7df47a5ee2d0beb6af6ca2032c0e645562272bc3dd122f200cbd685b5",
+      "q06.sql": "1e4e1790c44f5d8cbb21ced110c9ba9ebe2bb527b053700122aa76cd6636c82b",
+      "q07.sql": "451728eabcaac00e40b6c6ceebd3121c6b6ea7ac753cbfbc75306be67d726a68",
+      "q08.sql": "52c1c687c3c357ed72642cb15115d52207b6573b0f99137426a8aca33bee7d98",
+      "q09.sql": "f85b8fb7ca8c929af642ebd08b1ccada1edf6858e4011ae19eccba2c3d9684fa",
+      "q10.sql": "6771c988ea868eb1fca8db97a82084fe5b961f1bf0ade7482bc62e504dd7c133",
+      "q11.sql": "91aee21b1a1779da653d2019c685a8ffb4b814054bb8bd34cafdb3d6568afe7f",
+      "q12.sql": "8d32fb39835ac78c39a096870c5907976fb494340081227e0f957a863306baa5",
+      "q13.sql": "8ec84464d1687b94ba6e08e7266f1402eabd021f96882ff45488290f59159ae1",
+      "q14.sql": "622d14fe70075d8d751a0dc346b34040b3f58c68f96eccd153cd6765cd2f0f49",
+      "q15.sql": "a7652e26ef7b0805c91a07b2945a8b3df4f6a2453017693e93bd8f503147e4af",
+      "q16.sql": "0910d065bf41fe7432cec41693a898bc741f603c5b8db59368ad1eea418689d8",
+      "q17.sql": "1a0808d7f5450a7c0c2d91d903182737abe6ba16c51520182ec23ff57b22fc9c",
+      "q18.sql": "08a7f164115979bdd93472ff9ab07dfc5c8d6d6ee224bbf8942349dd861411c0",
+      "q19.sql": "8a44618f015c6ff6cd8717abb3e2b6dfcd0430e9e56dc7f178a5e29e8338055c",
+      "q20.sql": "00c205531c055ad6e6fca56e5eb48fbb949165a68f7d53242f3b68361319945d",
+      "q21.sql": "23729690ffcb4b99df56981eb9d35bac4818de5f238c2f6e282a9584eb8925bc",
+      "q22.sql": "5ecc23e80967a0e282e495b6a0843889a00fab14c82421cf08a04e81b0c6dfa6"
+    },
+    "harness_commit": "0f4d97c5a6730f2919e7c686706acb000b7fda07",
+    "git_dirty_at_start": false,
+    "versions": [
+      {
+        "strategy": "adaptive",
+        "version": "56.0.0"
+      },
+      {
+        "strategy": "on",
+        "version": "56.0.0"
+      },
+      {
+        "strategy": "off",
+        "version": "56.0.0"
+      },
+      {
+        "strategy": "duckdb",
+        "version": "2.0.1"
+      },
+      {
+        "strategy": "default",
+        "version": "56.0.0"
+      }
+    ],
+    "total_runs_including_warmup": 880,
+    "verified_successes_including_warmup": 824
+  },
+  "taxi-2025-02": {
+    "created_utc": "2026-12-04T03:39:39.371541+00:00",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "python": "3.13.15",
+    "threads": 4,
+    "memory_mib": 1024,
+    "repeats": 7,
+    "warmups": 1,
+    "timeout_seconds": 60.0,
+    "seed": 42,
+    "cache_protocol": "fresh processes; warmups; OS cache not flushed",
+    "timing_scope": "registration + planning + execution; includes adaptive probe",
+    "model_sha256": "e0ac91b3a5a47e1d59790368246149d8ac46a8c1bb7d4c47317d9b3a4cf655a4",
+    "binary_sha256": "8217211c9e974531f602de9d9ae8ff893891f863561fa9d0a01c837fca4e773f",
+    "cargo_lock_sha256": "e4115bb9ef22eb7f9d65315828d8b35c715584ee9a1b354eee60916f7875fe3b",
+    "python_lock_sha256": "51a9ea462be522bb80325e7f0b8cca6019a1e90439d0301089a447184224a835",
+    "manifest_sha256": "085f18e37a47eda54b7a475f4d73511f48da03faf5525c56eac862af6df6e157",
+    "queries": {
+      "t01.sql": "0dd405232884c58cad4a4b6d76c74b2c68d49638be30ff240dda287f6435a159",
+      "t02.sql": "9b9256100db9d1f518a605e50fc2de90fc16db43783754f86429e2eb8d458378",
+      "t03.sql": "a9bafa061fffd2dba3b0b0e82b760bef37174fa95de3a1a328c60544c9ecbe84",
+      "t04.sql": "e77d06c9dcfdc013153ee87e406b545ce51bcc3055a7956cf138f196b2a5610d",
+      "t05.sql": "9d86490e82b4f460eb341068bc058290713195f394f92daaa2202ae47055e5e4",
+      "t06.sql": "a476d42f0cc43593f74b3872b2377002390a4a8695b19f3554718d53ea534d61",
+      "t07.sql": "37c24a2e9499782f3ab0dada41378f99b2ae908e6c06c6bff7007c83c49925ef",
+      "t08.sql": "74efcc8c537b9d3e15866ae49d799ac3625fd16b979ef4993b3781a0548f340e",
+      "t09.sql": "0a8039136b390b6e48a235babed09b8efaa623b9f190da4119cb42d9ecb7040d",
+      "t10.sql": "cf71501fc6506b51bb86f86f5a7407baf88cab0eea8da0646d2fe79af175bf75",
+      "t11.sql": "0d9a16a98557a64a17ee9edcc36896935e21de5cd669f1f9acff72376642bcd9",
+      "t12.sql": "7dc058db424437267bb916640fb167e9f6b0c0489b27952d4ab8d02cb604e64e"
+    },
+    "harness_commit": "c4c624bba2c358f91e3be578772a0749088c7be0",
+    "git_dirty_at_start": false,
+    "versions": [
+      {
+        "strategy": "adaptive",
+        "version": "56.0.0"
+      },
+      {
+        "strategy": "on",
+        "version": "56.0.0"
+      },
+      {
+        "strategy": "off",
+        "version": "56.0.0"
+      },
+      {
+        "strategy": "duckdb",
+        "version": "2.0.1"
+      },
+      {
+        "strategy": "default",
+        "version": "56.0.0"
+      }
+    ],
+    "total_runs_including_warmup": 480,
+    "verified_successes_including_warmup": 480
+  },
+  "optimizer_commit": "0f4d97c5a6730f2919e7c686706acb000b7fda07",
+  "hardware": {
+    "cpu": "Apple M2 Pro",
+    "logical_cpus": 12,
+    "ram_gib": 16
+  },
+  "model": {
+    "selection_ns_per_row": 1.0,
+    "fragmentation_penalty": 0.85,
+    "minimum_gain_fraction": 0.1,
+    "minimum_rows": 250000,
+    "join_probe_ns_per_row": 8.0,
+    "dynamic_filter_ns_per_row": 8.0,
+    "maximum_dynamic_keep_fraction": 0.1,
+    "decode_ns_per_byte": 0.25,
+    "minimum_probe_ns": 2500000,
+    "group_aggregate_ns_per_row": 24.0,
+    "materialization_block_rows": 1024
+  }
+}
