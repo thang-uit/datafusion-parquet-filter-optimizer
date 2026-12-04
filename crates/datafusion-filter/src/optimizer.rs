@@ -1,0 +1,223 @@
+//! A late physical optimization rule using the upstream Parquet reader unchanged.
+
+use crate::join_statistics::collect_join_estimates;
+use crate::probe::{ProbeBudget, probe};
+use datafusion::{
+    common::{
+        Result,
+        config::ConfigOptions,
+        tree_node::{Transformed, TreeNode, TreeNodeRecursion},
+    },
+    physical_expr::{
+        PhysicalExpr,
+        expressions::{
+            BinaryExpr, CastExpr, Column, DynamicFilterPhysicalExpr, InListExpr, IsNotNullExpr,
+            IsNullExpr, Literal, NotExpr,
+        },
+        utils::collect_columns,
+    },
+    physical_optimizer::PhysicalOptimizerRule,
+    physical_plan::ExecutionPlan,
+};
+use datafusion_datasource::{file::FileSource, source::DataSourceExec};
+use datafusion_datasource_parquet::source::ParquetSource;
+use filter_cost::dynamic::{JoinFilterEstimate, choose_join_filter};
+use filter_cost::{CostParameters, Decision, ScanFeatures, choose};
+use serde::Serialize;
+use std::{
+    collections::BTreeSet,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Instant,
+};
+
+pub type DecisionLog = Arc<Mutex<Vec<ScanDecision>>>;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ScanDecision {
+    pub files: Vec<String>,
+    pub predicate: String,
+    pub decision: Decision,
+    pub features: Option<ScanFeatures>,
+    pub join_estimate: Option<JoinFilterEstimate>,
+    pub selection_ms: f64,
+}
+
+#[derive(Debug)]
+pub struct FilterOptimizer {
+    pub parameters: CostParameters,
+    pub budget: ProbeBudget,
+    pub decisions: DecisionLog,
+}
+
+impl FilterOptimizer {
+    pub fn new(parameters: CostParameters, decisions: DecisionLog) -> Self {
+        Self {
+            parameters,
+            decisions,
+            budget: ProbeBudget::default(),
+        }
+    }
+}
+
+/// Only sample expression nodes whose evaluation has no side effects. Root
+/// dynamic join filters use the separate statistics route below. Unknown
+/// functions and nested dynamic expressions keep upstream behavior.
+fn supported(expr: &Arc<dyn PhysicalExpr>) -> Result<bool> {
+    let mut supported = true;
+    expr.apply(|e| {
+        if !(e.is::<BinaryExpr>()
+            || e.is::<Column>()
+            || e.is::<Literal>()
+            || e.is::<CastExpr>()
+            || e.is::<InListExpr>()
+            || e.is::<IsNullExpr>()
+            || e.is::<IsNotNullExpr>()
+            || e.is::<NotExpr>())
+        {
+            supported = false;
+            return Ok(TreeNodeRecursion::Stop);
+        }
+        Ok(TreeNodeRecursion::Continue)
+    })?;
+    Ok(supported)
+}
+
+impl PhysicalOptimizerRule for FilterOptimizer {
+    fn name(&self) -> &str {
+        "cost_based_parquet_filter"
+    }
+    fn schema_check(&self) -> bool {
+        true
+    }
+
+    fn optimize(
+        &self,
+        plan: Arc<dyn ExecutionPlan>,
+        _config: &ConfigOptions,
+    ) -> Result<Arc<dyn ExecutionPlan>> {
+        let join_estimates = collect_join_estimates(&plan)?;
+        Ok(plan
+            .transform_up(|node| {
+                let Some(scan) = node.downcast_ref::<DataSourceExec>() else {
+                    return Ok(Transformed::no(node));
+                };
+                let Some((config, source)) = scan.downcast_to_file_source::<ParquetSource>() else {
+                    return Ok(Transformed::no(node));
+                };
+                let Some(predicate) = source.filter() else {
+                    return Ok(Transformed::no(node));
+                };
+                // Never turn OFF an exact filter after upstream removed its residual.
+                // This extension starts with upstream pushdown=false and only enables
+                // an additional early filter; the mandatory residual remains intact.
+                if source.exact_filter().is_some()
+                    || config.limit.is_some()
+                    || config.object_store_url
+                        != datafusion::execution::object_store::ObjectStoreUrl::local_filesystem()
+                    || (!supported(&predicate)? && !predicate.is::<DynamicFilterPhysicalExpr>())
+                {
+                    return Ok(Transformed::no(node));
+                }
+                let started = Instant::now();
+                let files: Vec<PathBuf> = config
+                    .file_groups
+                    .iter()
+                    .flat_map(|g| g.iter())
+                    .map(|f| PathBuf::from("/").join(f.object_meta.location.as_ref()))
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .collect();
+                let projected = source
+                    .projection()
+                    .map(|p| p.column_indices())
+                    .unwrap_or_default();
+                // Consult already available statistics before opening files again.
+                // An inexact small estimate is sufficient to KEEP the upstream plan,
+                // but is never used to drop data or assert a predicate is satisfied.
+                let cached_small = config
+                    .statistics()
+                    .num_rows
+                    .get_value()
+                    .is_some_and(|n| (*n as u64) < self.parameters.minimum_rows);
+                let filter_columns: BTreeSet<usize> = collect_columns(&predicate)
+                    .into_iter()
+                    .map(|column| column.index())
+                    .collect();
+                let no_payload = projected.iter().all(|index| filter_columns.contains(index));
+                let join_estimate = predicate
+                    .downcast_ref::<DynamicFilterPhysicalExpr>()
+                    .and_then(|expr| expr.expression_id())
+                    .and_then(|id| join_estimates.get(&id))
+                    .map(|&(build_rows, probe_rows, probe_distinct_keys)| {
+                        let schema = source.table_schema().table_schema();
+                        // Arrow primitive widths are exact type widths. The
+                        // 16-byte variable-width fallback is a model assumption,
+                        // not an observation of average string length.
+                        let payload_bytes_per_row = projected
+                            .iter()
+                            .filter(|i| !filter_columns.contains(i))
+                            .filter_map(|i| schema.fields().get(*i))
+                            .map(|f| f.data_type().primitive_width().unwrap_or(16) as f64)
+                            .sum();
+                        JoinFilterEstimate {
+                            build_rows,
+                            probe_rows,
+                            probe_distinct_keys,
+                            payload_bytes_per_row,
+                        }
+                    });
+                let observation =
+                    if predicate.is::<DynamicFilterPhysicalExpr>() || cached_small || no_payload {
+                        Err(datafusion::common::DataFusionError::Plan(
+                            "cached_small_scan_or_no_payload_to_skip".into(),
+                        ))
+                    } else {
+                        probe(
+                            &files,
+                            Arc::clone(&predicate),
+                            &projected,
+                            &self.budget,
+                            &self.parameters,
+                        )
+                    };
+                let (decision, features) = if let Some(estimate) = &join_estimate {
+                    (choose_join_filter(estimate, &self.parameters), None)
+                } else {
+                    match observation {
+                        Ok(features) => (choose(&features, &self.parameters), Some(features)),
+                        Err(error) => (
+                            Decision::fallback(format!("probe_unavailable: {error}")),
+                            None,
+                        ),
+                    }
+                };
+                let pushdown = decision.pushdown;
+                let record = ScanDecision {
+                    files: files.iter().map(|p| p.display().to_string()).collect(),
+                    predicate: predicate.to_string(),
+                    decision,
+                    features,
+                    join_estimate,
+                    selection_ms: started.elapsed().as_secs_f64() * 1000.0,
+                };
+                self.decisions
+                    .lock()
+                    .map_err(|_| {
+                        datafusion::common::DataFusionError::Execution(
+                            "decision log mutex poisoned".into(),
+                        )
+                    })?
+                    .push(record);
+                if !pushdown {
+                    return Ok(Transformed::no(node));
+                }
+                let mut updated = config.clone();
+                updated.file_source = Arc::new(source.clone().with_pushdown_filters(true));
+                Ok(Transformed::yes(
+                    DataSourceExec::from_data_source(updated) as Arc<dyn ExecutionPlan>
+                ))
+            })?
+            .data)
+    }
+}

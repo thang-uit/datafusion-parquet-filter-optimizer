@@ -1,0 +1,63 @@
+"""Small CLI: data preparation and experiments share the notebook implementation."""
+
+import argparse
+from pathlib import Path
+
+from . import datasets
+from .experiments import run_suite
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Parquet filter optimization research lab")
+    commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("postgres-start")
+    commands.add_parser("postgres-stop")
+    tpch = commands.add_parser("prepare-tpch")
+    tpch.add_argument("--output", type=Path, required=True)
+    tpch.add_argument("--scale", type=float, default=0.1)
+    tpch.add_argument("--threads", type=int, default=4)
+    taxi = commands.add_parser("prepare-taxi")
+    taxi.add_argument("--output", type=Path, required=True)
+    taxi.add_argument("--months", nargs="+", default=["2025-01"])
+    queries = commands.add_parser("fetch-tpch-queries")
+    queries.add_argument("--output", type=Path, default=Path("benchmarks/tpch/queries"))
+    pg = commands.add_parser("load-postgres")
+    pg.add_argument("--manifest", type=Path, required=True)
+    pg.add_argument("--schema", default="pfbench")
+    run = commands.add_parser("run")
+    run.add_argument("--manifest", type=Path, required=True)
+    run.add_argument("--queries", type=Path, required=True)
+    run.add_argument("--output", type=Path, required=True)
+    run.add_argument(
+        "--strategies", nargs="+", default=["default", "on", "off", "adaptive", "duckdb"]
+    )
+    run.add_argument("--repeats", type=int, default=7)
+    run.add_argument("--warmups", type=int, default=1)
+    run.add_argument("--threads", type=int, default=4)
+    run.add_argument("--memory-mib", type=int, default=1024)
+    run.add_argument("--timeout", type=float, default=300)
+    run.add_argument("--model", type=Path)
+    run.add_argument("--verbose", action="store_true")
+    args = parser.parse_args()
+    options = vars(args).copy()
+    options.pop("action")
+    if args.action in {"postgres-start", "postgres-stop"}:
+        from .local_postgres import start, stop
+
+        (start if args.action == "postgres-start" else stop)()
+    elif args.action == "prepare-tpch":
+        print(datasets.prepare_tpch(options.pop("output"), **options))
+    elif args.action == "prepare-taxi":
+        print(datasets.prepare_taxi(options.pop("output"), options.pop("months")))
+    elif args.action == "fetch-tpch-queries":
+        datasets.fetch_tpch_queries(args.output)
+    elif args.action == "load-postgres":
+        from .postgres import load
+
+        load(args.manifest, args.schema)
+    elif args.action == "run":
+        run_suite(**options)
+
+
+if __name__ == "__main__":
+    main()

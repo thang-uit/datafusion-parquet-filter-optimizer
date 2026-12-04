@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parquet-filter-lab"
+version = "0.1.0"
+description = "Reproducible experiments for cost-based DataFusion Parquet filtering"
+requires-python = ">=3.11"
+dependencies = ["duckdb==2.0.1", "pyarrow>=20", "pandas>=2.2", "jinja2>=3.1", "matplotlib>=3.9", "nbformat>=5.10", "ipykernel>=6.29", "psycopg[binary]>=3.2", "psutil>=7"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.11", "nbclient>=0.10"]
+
+[project.scripts]
+pfbench = "pfbench.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]

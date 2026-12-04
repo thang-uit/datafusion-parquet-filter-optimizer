@@ -1,0 +1,288 @@
+"""Sequential, randomized, reproducible experiments. No fabricated fallback rows."""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import platform
+import random
+import signal
+import subprocess
+import sys
+import threading
+import time
+from datetime import UTC, datetime
+from functools import wraps
+from pathlib import Path
+
+import psutil
+
+from .datasets import ROOT, sha256, verify_manifest
+from .validation import equivalent
+
+
+def _stop_worker(process):
+    """Give database clients a chance to cancel their query, then force exit.
+
+    A notebook interrupt must not leave a benchmark running in the background.
+    SIGINT lets psycopg request server-side cancellation before closing its socket.
+    """
+    if process.poll() is not None:
+        return
+    try:
+        process.send_signal(signal.SIGINT)
+    except ProcessLookupError:
+        return
+    try:
+        process.communicate(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.communicate()
+
+
+def exclusive_experiment(function):
+    """Prevent two notebooks in this workspace from contaminating each other's timings."""
+
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        directory = ROOT / "results"
+        directory.mkdir(exist_ok=True)
+        with (directory / ".benchmark.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise RuntimeError("Another experiment is running in this workspace") from error
+            return function(*args, **kwargs)
+
+    return wrapped
+
+
+STRATEGIES = ("default", "on", "off", "adaptive", "duckdb", "postgres")
+
+
+def execute(
+    manifest: Path,
+    query: Path,
+    strategy: str,
+    *,
+    threads=4,
+    memory_mib=1024,
+    timeout=300,
+    model: Path | None = None,
+) -> dict:
+    """Run one fresh process. Timeout kills that worker rather than hanging a notebook."""
+    if strategy not in STRATEGIES:
+        raise ValueError(f"Unsupported strategy: {strategy}")
+    if strategy in {"duckdb", "postgres"}:
+        command = [
+            sys.executable,
+            "-m",
+            "pfbench.worker",
+            "--engine",
+            strategy,
+            "--timeout-seconds",
+            str(max(1, timeout - 5)),
+        ]
+    else:
+        binary = ROOT / "target/release/parquet-filter-bench"
+        if not binary.is_file():
+            raise FileNotFoundError(
+                "Build the Rust executable first: cargo build --release --locked"
+            )
+        command = [str(binary), "--strategy", strategy]
+        if model is not None:
+            command += ["--model", str(model.resolve())]
+    command += [
+        "--manifest",
+        str(manifest.resolve()),
+        "--sql",
+        str(query.resolve()),
+        "--threads",
+        str(threads),
+        "--memory-mib",
+        str(memory_mib),
+    ]
+    started = time.perf_counter()
+    done = threading.Event()
+    peak = [0]
+    with subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    ) as process:
+
+        def observe():
+            try:
+                monitored = psutil.Process(process.pid)
+                while not done.is_set():
+                    peak[0] = max(peak[0], monitored.memory_info().rss)
+                    done.wait(0.01)
+            except psutil.NoSuchProcess:
+                return
+
+        observer = threading.Thread(target=observe, daemon=True)
+        observer.start()
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt, SystemExit):
+            _stop_worker(process)
+            raise
+        finally:
+            done.set()
+            observer.join()
+        if process.returncode:
+            raise subprocess.CalledProcessError(process.returncode, command, stdout, stderr)
+    payload = json.loads(stdout)
+    payload["process_wall_ms"] = (time.perf_counter() - started) * 1000
+    payload["peak_worker_rss_mib"] = peak[0] / 1024**2
+    payload["rss_scope"] = "client_only" if strategy == "postgres" else "engine_process"
+    return payload
+
+
+@exclusive_experiment
+def run_suite(
+    manifest: Path,
+    queries: Path,
+    output: Path,
+    *,
+    strategies=None,
+    repeats=7,
+    warmups=1,
+    threads=4,
+    memory_mib=1024,
+    timeout=300,
+    seed=42,
+    model: Path | None = None,
+    verbose: bool = False,
+) -> Path:
+    """Randomize engine order within each query/repetition to reduce ordering bias.
+
+    Warmups are explicitly recorded, never plotted as measurements. OS caches are
+    NOT flushed: this is a warm-cache experiment with fresh engine processes.
+    """
+    strategies = list(strategies or ["default", "on", "off", "adaptive", "duckdb"])
+    # Freeze the effective parameters in experiment.json even when the CLI
+    # caller omits --model. A binary hash alone does not explain its coefficients.
+    model = model or ROOT / "configs/model-default.json"
+    if not strategies or len(set(strategies)) != len(strategies):
+        raise ValueError("Strategies must be non-empty and distinct")
+    if any(s not in STRATEGIES for s in strategies) or repeats < 1 or warmups < 0:
+        raise ValueError("Invalid strategy or repetition count")
+    if threads < 1 or memory_mib < 1 or timeout <= 0:
+        raise ValueError("Resources and timeout must be positive")
+    query_files = sorted(queries.glob("*.sql"))
+    if not query_files:
+        raise FileNotFoundError(f"No SQL files in {queries}")
+    verify_manifest(manifest)
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "plans").mkdir()
+    # A long PostgreSQL query in Docker can evict native engine pages from the
+    # host cache. Keep the primary native comparison in one randomized cohort,
+    # then run PostgreSQL separately. Record this choice instead of claiming all
+    # engines were randomized together under identical storage conditions.
+    native = [s for s in strategies if s != "postgres"]
+    cohorts = ([native] if native else []) + ([["postgres"]] if "postgres" in strategies else [])
+    metadata = {
+        "created_utc": datetime.now(UTC).isoformat(),
+        "platform": platform.platform(),
+        "architecture": platform.machine(),
+        "python": platform.python_version(),
+        "manifest": str(manifest.resolve()),
+        "manifest_sha256": sha256(manifest),
+        "strategies": strategies,
+        "execution_cohorts": cohorts,
+        "queries": {p.name: sha256(p) for p in query_files},
+        "repeats": repeats,
+        "warmups": warmups,
+        "threads": threads,
+        "memory_mib": memory_mib,
+        "timeout_seconds": timeout,
+        "seed": seed,
+        "cache_protocol": "fresh processes; warmups; OS cache not flushed",
+        "timing_scope": "registration + planning + execution; includes adaptive probe",
+        "postgres_note": "native tables; work_mem is per operator; server RSS not measured",
+        "model_sha256": sha256(model) if model else None,
+        "model": json.loads(model.read_text()) if model else "compiled default CostParameters",
+        "cargo_lock_sha256": sha256(ROOT / "Cargo.lock"),
+        "binary_sha256": sha256(ROOT / "target/release/parquet-filter-bench"),
+        "python_lock_sha256": sha256(ROOT / "requirements.lock.txt"),
+        "postgres_schema": os.environ.get("PFBENCH_PG_SCHEMA", "pfbench"),
+    }
+    (output / "experiment.json").write_text(json.dumps(metadata, indent=2))
+    rng = random.Random(seed)
+    mismatch_count = 0
+    references = {}
+    with (output / "runs.jsonl").open("w") as sink:
+        for cohort in cohorts:
+            for query in query_files:
+                for repetition in range(-warmups, repeats):
+                    order = cohort.copy()
+                    rng.shuffle(order)
+                    for strategy in order:
+                        record = {
+                            "query": query.stem,
+                            "strategy": strategy,
+                            "repetition": repetition,
+                            "warmup": repetition < 0,
+                        }
+                        try:
+                            result = execute(
+                                manifest,
+                                query,
+                                strategy,
+                                threads=threads,
+                                memory_mib=memory_mib,
+                                timeout=timeout,
+                                model=model,
+                            )
+                            # Prefer upstream default as the reference. Pending results
+                            # are checked after all strategies have run for this query.
+                            plan = output / "plans" / f"{query.stem}-{strategy}-{repetition}.json"
+                            plan.write_text(json.dumps(result, indent=2))
+                            references.setdefault(query.stem, {})[strategy] = result
+                            record.update(
+                                {
+                                    k: v
+                                    for k, v in result.items()
+                                    if k not in {"rows", "logical_plan", "physical_plan"}
+                                }
+                            )
+                            record["status"] = "ok"
+                            record["result_rows"] = len(result["rows"])
+                        except subprocess.TimeoutExpired:
+                            record.update(status="timeout", error=f"Exceeded {timeout}s")
+                        except subprocess.CalledProcessError as error:
+                            kind = "timeout" if "statement timeout" in error.stderr else "error"
+                            record.update(status=kind, error=error.stderr[-4000:])
+                        sink.write(json.dumps(record) + "\n")
+                        sink.flush()
+                        if verbose:
+                            print(
+                                f"{query.stem:8} {strategy:10} {repetition:3} {record['status']}",
+                                flush=True,
+                            )
+                print(
+                    f"{query.stem}: hoàn thành {len(cohort) * (repeats + warmups)} lượt", flush=True
+                )
+    # Validate EVERY saved repetition against one stable reference per query.
+    # Keeping mismatches in the raw records prevents silent winner selection.
+    validated = []
+    for line in (output / "runs.jsonl").read_text().splitlines():
+        record = json.loads(line)
+        if record["status"] == "ok":
+            results = references[record["query"]]
+            reference = results.get("default", results.get("off", next(iter(results.values()))))
+            path = (
+                output
+                / "plans"
+                / f"{record['query']}-{record['strategy']}-{record['repetition']}.json"
+            )
+            valid = equivalent(reference, json.loads(path.read_text()))
+            record["correct"] = valid
+            if not valid:
+                record["status"] = "mismatch"
+                mismatch_count += 1
+        validated.append(record)
+    (output / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in validated))
+    if mismatch_count:
+        raise RuntimeError(f"{mismatch_count} result mismatches; inspect {output}")
+    return output

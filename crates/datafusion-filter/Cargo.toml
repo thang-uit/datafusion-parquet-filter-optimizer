@@ -1,0 +1,21 @@
+[package]
+name = "datafusion-filter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+filter-cost = { path = "../filter-cost" }
+datafusion.workspace = true
+datafusion-datasource.workspace = true
+datafusion-datasource-parquet.workspace = true
+datafusion-pruning.workspace = true
+parquet.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

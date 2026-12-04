@@ -1,0 +1,11 @@
+{
+  "selection_ns_per_row": 1.0,
+  "fragmentation_penalty": 0.85,
+  "minimum_gain_fraction": 0.1,
+  "minimum_rows": 250000,
+  "join_probe_ns_per_row": 15.0,
+  "dynamic_filter_ns_per_row": 8.0,
+  "maximum_dynamic_keep_fraction": 0.1,
+  "decode_ns_per_byte": 0.25,
+  "minimum_probe_ns": 1000000
+}

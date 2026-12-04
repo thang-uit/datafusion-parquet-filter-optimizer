@@ -1,0 +1,10 @@
+Parquet Filter Optimizer for Apache DataFusion
+
+The SQL files under benchmarks/tpch/queries are reproduced without changes from
+Apache DataFusion, release tag 56.0.0, licensed under the Apache License 2.0.
+Source URLs and SHA256 checksums are recorded in provenance.json.
+Apache DataFusion is a project of the Apache Software Foundation.
+
+TPC-H is a benchmark of the Transaction Processing Performance Council.
+This project reports research experiments, not audited TPC benchmark results.
+Generated TPC-H data and NYC TLC data are not distributed in this repository.

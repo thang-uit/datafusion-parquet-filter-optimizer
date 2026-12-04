@@ -1,0 +1,226 @@
+//! A conservative, engine-independent model for choosing Parquet row filtering.
+//!
+//! This model predicts a decision; it does not know benchmark query IDs or timings.
+//! All time estimates use nanoseconds. Coefficients are explicit assumptions which
+//! can be replaced by calibration on a training workload, never the evaluation set.
+
+use serde::{Deserialize, Serialize};
+pub mod dynamic;
+
+/// Actual measurements from a bounded probe and projected Parquet metadata.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScanFeatures {
+    pub rows: u64,
+    pub filter_bytes: u64,
+    pub payload_bytes: u64,
+    pub sample_rows: u64,
+    pub sample_matches: u64,
+    /// Fraction of adjacent sampled rows at which the selection changes.
+    pub transition_fraction: f64,
+    /// Observed decoder cost, including reading the sampled column pages.
+    pub decode_ns_per_byte: f64,
+    pub predicate_ns_per_row: f64,
+    /// Metadata + sampling cost already paid by this decision.
+    pub probe_ns: f64,
+}
+
+/// These parameters are research assumptions, not claims about optimal settings.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CostParameters {
+    /// Extra mask/selection management cost per input row.
+    pub selection_ns_per_row: f64,
+    /// Discount for scattered survivors: selective decoding is not free.
+    pub fragmentation_penalty: f64,
+    /// Require a margin before deviating from the original false configuration.
+    pub minimum_gain_fraction: f64,
+    /// Protect short scans from probe overhead and timing noise.
+    pub minimum_rows: u64,
+    /// Calibrated decoding rate in ns/byte, also a cap on short-probe rates.
+    pub decode_ns_per_byte: f64,
+    /// Estimated downstream hash lookup cost for one probe row (ns).
+    pub join_probe_ns_per_row: f64,
+    /// Estimated optional early membership-test cost per scanned row (ns).
+    pub dynamic_filter_ns_per_row: f64,
+    /// Require sparse predicted key coverage as well as a positive cost margin.
+    pub maximum_dynamic_keep_fraction: f64,
+    /// Minimum sampling overhead assumed by the pre-probe payoff screen.
+    pub minimum_probe_ns: f64,
+}
+
+impl Default for CostParameters {
+    fn default() -> Self {
+        Self {
+            selection_ns_per_row: 1.0,
+            fragmentation_penalty: 0.85,
+            minimum_gain_fraction: 0.10,
+            minimum_rows: 250_000,
+            decode_ns_per_byte: 0.25,
+            join_probe_ns_per_row: 15.0,
+            dynamic_filter_ns_per_row: 8.0,
+            maximum_dynamic_keep_fraction: 0.10,
+            minimum_probe_ns: 1_000_000.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Decision {
+    pub pushdown: bool,
+    pub reason: String,
+    pub estimated_post_scan_ns: f64,
+    pub estimated_pushdown_ns: f64,
+    pub estimated_keep_fraction: f64,
+}
+
+impl Decision {
+    pub fn fallback(reason: impl Into<String>) -> Self {
+        Self {
+            pushdown: false,
+            reason: reason.into(),
+            estimated_post_scan_ns: 0.0,
+            estimated_pushdown_ns: 0.0,
+            estimated_keep_fraction: 1.0,
+        }
+    }
+}
+
+/// Wilson's upper bound is more conservative than using the observed pass rate.
+/// It is a binomial approximation; clustered samples are not independent, so the
+/// adapter also samples separated row groups and records this limitation.
+pub fn keep_upper_bound(matches: u64, rows: u64) -> f64 {
+    if rows == 0 || matches > rows {
+        return 1.0;
+    }
+    let n = rows as f64;
+    let p = matches as f64 / n;
+    let z2 = 1.96_f64.powi(2);
+    ((p + z2 / (2.0 * n) + 1.96 * ((p * (1.0 - p) + z2 / (4.0 * n)) / n).sqrt()) / (1.0 + z2 / n))
+        .clamp(0.0, 1.0)
+}
+
+/// Compare decoding everything followed by filtering with two-phase decoding.
+/// A residual FilterExec is deliberately retained by the adapter. Its extra
+/// evaluation over surviving rows is therefore included in the pushdown estimate.
+pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
+    let valid = [
+        features.decode_ns_per_byte,
+        features.predicate_ns_per_row,
+        features.probe_ns,
+        features.transition_fraction,
+        params.decode_ns_per_byte,
+        params.selection_ns_per_row,
+        params.fragmentation_penalty,
+        params.minimum_gain_fraction,
+    ]
+    .iter()
+    .all(|v| v.is_finite() && *v >= 0.0);
+    if !valid || features.sample_matches > features.sample_rows {
+        return Decision::fallback("invalid_features");
+    }
+    if features.rows < params.minimum_rows {
+        return Decision::fallback("small_scan");
+    }
+    if features.payload_bytes == 0 || features.sample_rows == 0 {
+        return Decision::fallback("no_payload_to_skip_or_no_sample");
+    }
+    let keep = keep_upper_bound(features.sample_matches, features.sample_rows);
+    // The maximum transition rate for a rare class is ~2p. Normalizing by this
+    // quantity distinguishes clustered matches from scattered matches.
+    let p = features.sample_matches as f64 / features.sample_rows as f64;
+    let max_transitions = (2.0 * p.min(1.0 - p)).max(1.0 / features.sample_rows as f64);
+    let fragmentation = (features.transition_fraction / max_transitions).clamp(0.0, 1.0);
+    let decoded_payload = (keep
+        + params.fragmentation_penalty.clamp(0.0, 1.0) * fragmentation * (1.0 - keep))
+        .clamp(0.0, 1.0);
+    let rows = features.rows as f64;
+    // Small probes include fixed IO/setup costs. Use a conservative calibrated
+    // rate rather than extrapolating those fixed costs over the whole file.
+    let rate = features.decode_ns_per_byte.min(params.decode_ns_per_byte);
+    let filter_decode = features.filter_bytes as f64 * rate;
+    let payload_decode = features.payload_bytes as f64 * rate;
+    let filter_eval = rows * features.predicate_ns_per_row;
+    let post_scan = filter_decode + payload_decode + filter_eval;
+    let pushdown = filter_decode
+        + payload_decode * decoded_payload
+        + filter_eval
+        + filter_eval * keep
+        + rows * params.selection_ns_per_row
+        + features.probe_ns;
+    let push = pushdown < post_scan * (1.0 - params.minimum_gain_fraction.clamp(0.0, 1.0));
+    Decision {
+        pushdown: push,
+        reason: if push {
+            "estimated_saving_exceeds_margin"
+        } else {
+            "insufficient_estimated_saving"
+        }
+        .into(),
+        estimated_post_scan_ns: post_scan,
+        estimated_pushdown_ns: pushdown,
+        estimated_keep_fraction: keep,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wide_selective() -> ScanFeatures {
+        ScanFeatures {
+            rows: 5_000_000,
+            filter_bytes: 40_000_000,
+            payload_bytes: 800_000_000,
+            sample_rows: 8192,
+            sample_matches: 80,
+            transition_fraction: 0.02,
+            decode_ns_per_byte: 0.5,
+            predicate_ns_per_row: 2.0,
+            probe_ns: 2_000_000.0,
+        }
+    }
+
+    #[test]
+    fn selective_wide_projection_can_pay_for_probe() {
+        assert!(choose(&wide_selective(), &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn retaining_every_row_is_not_beneficial() {
+        let mut f = wide_selective();
+        f.sample_matches = f.sample_rows;
+        assert!(!choose(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn sampling_overhead_can_reverse_decision() {
+        let mut f = wide_selective();
+        f.probe_ns = 1e12;
+        assert!(!choose(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn malformed_observations_fall_back_without_panicking() {
+        let mut f = wide_selective();
+        f.decode_ns_per_byte = f64::NAN;
+        assert!(!choose(&f, &CostParameters::default()).pushdown);
+        f = wide_selective();
+        f.sample_matches = f.sample_rows + 1;
+        assert!(!choose(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn zero_matches_does_not_mean_zero_true_probability() {
+        assert!(keep_upper_bound(0, 100) > 0.0);
+        assert_eq!(keep_upper_bound(0, 0), 1.0);
+    }
+
+    #[test]
+    fn fragmentation_never_makes_pushdown_cheaper() {
+        let mut clustered = wide_selective();
+        clustered.transition_fraction = 0.0;
+        let a = choose(&clustered, &CostParameters::default());
+        let b = choose(&wide_selective(), &CostParameters::default());
+        assert!(a.estimated_pushdown_ns <= b.estimated_pushdown_ns);
+    }
+}

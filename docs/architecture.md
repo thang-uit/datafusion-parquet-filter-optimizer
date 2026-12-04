@@ -1,0 +1,86 @@
+# Kiến trúc
+
+## Phạm vi triển khai
+
+Mã nghiên cứu dùng DataFusion 56.0.0, Arrow/Parquet 60.x được khóa trong Cargo.lock.
+Đây là nguyên mẫu chạy được, chưa phải khẳng định mô hình tối ưu cho mọi dữ liệu.
+
+`filter-cost` không phụ thuộc DataFusion. Crate này định nghĩa đặc trưng, tham số,
+khoảng ước lượng tỷ lệ giữ lại và chính sách chọn chiến lược. Không nhận tên query.
+
+`datafusion-filter` cung cấp `PhysicalOptimizerRule` chạy sau các quy tắc mặc định.
+Đầu vào dùng pushdown=false. Quy tắc chỉ bật thêm lọc trong `ParquetSource` khi
+ước lượng đủ lợi ích. Bộ lọc bắt buộc ở phía sau vẫn được giữ. Không tắt một bộ
+lọc mà upstream đã xác nhận exact và có thể đã bỏ residual.
+
+`bench-cli` tạo session mới, đăng ký bảng, thực thi từng câu SQL và xuất JSON.
+`pfbench` chuẩn bị dữ liệu, chạy các worker tuần tự và kiểm tra kết quả. Notebook
+gọi các hàm này, không chứa bản sao thuật toán.
+
+## Mô hình ban đầu
+
+Đọc metadata để ước lượng byte chưa nén của các cột lọc và cột đầu ra còn lại.
+Lấy tối đa 3 cửa sổ ở các row group cách nhau, 2048 dòng/cửa sổ. Ngân sách mặc
+định giới hạn 64 tệp và 32 MiB tổng dung lượng column chunk nén của nhóm mẫu.
+Giới hạn số dòng không có nghĩa lượng IO đúng bằng số dòng đó: có thể phải đọc
+cả trang/chunk. Hệ thống từ chối probe nếu ngân sách metadata vượt giới hạn.
+
+Mẫu đo tỷ lệ TRUE (NULL bị loại), số lần mặt nạ đổi trạng thái, chi phí giải mã
+và đánh giá biểu thức. Wilson upper bound làm ước lượng tỷ lệ giữ lại bảo thủ hơn.
+Mẫu là cửa sổ liên tiếp nên không có đảm bảo IID hoặc đại diện toàn bộ dữ liệu.
+
+Chi phí dự đoán gồm giải mã cột lọc, giải mã payload, đánh giá điều kiện, quản lý
+selection và chi phí probe. Mô hình có penalty cho các dòng còn lại rải rác.
+Các hệ số mặc định là giả định nghiên cứu, phải hiệu chỉnh trên tập train và
+đánh giá trên tập holdout. Không coi các thời gian dự đoán là profiler chính xác.
+
+Đoạn probe nhỏ có fixed overhead nên suy rộng tốc độ giải mã sang toàn tệp có
+thể lệch. Tốc độ dùng trong dự báo được chặn bởi hệ số hiệu chỉnh
+`decode_ns_per_byte`. Trước khi lấy mẫu, metadata phải cho thấy lợi ích tốt nhất
+có thể bù chi phí selection và ngưỡng probe. Cần kiểm tra riêng sai số mô hình,
+không chỉ số query thắng.
+
+## Bộ lọc động từ hash join
+
+Nhánh thứ hai không lấy mẫu Parquet. Quy tắc lấy thống kê qua
+`StatisticsContext::compute_arc`, tìm bộ lọc do `HashJoinExec` tạo bằng
+`PhysicalExpr::expression_id`. Chỉ hỗ trợ phép nối một khóa cột. Không dùng tên
+bảng hoặc số truy vấn để quyết định.
+
+Ước lượng tỷ lệ khóa được giữ là `min(1, build_rows / probe_distinct_keys)`.
+Ưu tiên NDV từ thống kê, nếu thiếu thì dùng miền số nguyên min/max bị chặn bởi
+số dòng nhánh dò. Đây là giả thuyết khóa phân bố đều, không phải số dòng thực đo.
+Khóa trùng, miền thưa, tương quan và thống kê sai đều có thể làm dự đoán lệch.
+
+Mô hình so sánh giải mã payload và dò hash join với kiểm tra bộ lọc động sớm,
+giải mã payload còn lại và dò join cho các dòng sống sót. Chỉ bật khi cả tỷ lệ
+giữ lại dự báo và biên lợi ích đạt ngưỡng. Bộ lọc động vẫn do DataFusion tạo và
+cập nhật khi chạy. Dự án chỉ chọn bật lọc trong bộ đọc, không thay thuật toán join
+và không tự tạo đáp án. Predicate bắt buộc và điều kiện nối vẫn được giữ.
+
+Các hệ số mặc định được chỉnh trong giai đoạn phát triển trên SF0.1/SF1 và Taxi
+2025-01. Kết quả trên các dữ liệu này là **kết quả phát triển**, không phải kiểm
+chứng độc lập. Cần khóa mô hình rồi đo SF10/SF30 và các tháng Taxi chưa dùng.
+
+## Giới hạn và tính đúng
+
+Chỉ probe nguồn local, schema phẳng và biểu thức vật lý trong danh sách hỗ trợ.
+Không probe UDF, biểu thức volatile, dynamic filter không hỗ trợ, nguồn từ xa,
+scan có LIMIT, schema lồng nhau. Lỗi probe giữ nguyên kế hoạch và ghi rõ lý do.
+Lấy mẫu chỉ phục vụ quyết định, không dùng để suy ra đáp án hay bỏ điều kiện SQL.
+
+Chưa thay decoder của Arrow, chưa chuyển chiến lược giữa chừng khi chạy. Đây là
+điểm mở rộng để thực nghiệm chọn chiến lược trước scan, không sao chép implementation
+chưa merge trong issue #22883.
+
+## Hướng đóng góp upstream
+
+Sau khi xác định cải tiến ổn định, tách thay đổi tối thiểu kèm regression test,
+microbenchmark, số liệu workload công khai và phân tích regression. Kiểm tra lại
+DataFusion stable/main lúc đó. Chưa gửi issue hoặc PR tự động.
+
+Nguồn: https://github.com/apache/datafusion/issues/22883
+
+API: https://docs.rs/datafusion/56.0.0/datafusion/physical_optimizer/trait.PhysicalOptimizerRule.html
+
+Thống kê: https://docs.rs/datafusion/56.0.0/datafusion/physical_plan/statistics/struct.StatisticsContext.html
