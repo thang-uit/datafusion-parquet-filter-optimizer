@@ -91,7 +91,8 @@ hằng số đúng trên mọi dữ liệu. Các hệ số hiện tại vẫn l�
 
 Các hệ số mặc định được chỉnh trong giai đoạn phát triển trên SF0.1/SF1 và Taxi
 2025-01. Kết quả trên các dữ liệu này là **kết quả phát triển**, không phải kiểm
-chứng độc lập. Cần khóa mô hình rồi đo SF10/SF30 và các tháng Taxi chưa dùng.
+chứng độc lập. Mô hình đã được khóa ở commit `0f4d97c` trước khi đo SF30 và Taxi
+2025-02. Thay đổi sau đó chỉ hoàn thiện lớp thực nghiệm và trình bày kết quả.
 
 ## Giới hạn và tính đúng
 
@@ -101,8 +102,8 @@ scan có LIMIT, schema lồng nhau. Lỗi probe giữ nguyên kế hoạch và g
 Lấy mẫu chỉ phục vụ quyết định, không dùng để suy ra đáp án hay bỏ điều kiện SQL.
 
 Chưa thay decoder của Arrow, chưa chuyển chiến lược giữa chừng khi chạy. Đây là
-điểm mở rộng để thực nghiệm chọn chiến lược trước scan, không sao chép implementation
-chưa merge trong issue #22883.
+điểm mở rộng để thực nghiệm chọn chiến lược trước scan. Issue #22883 được dùng
+làm nguồn thảo luận liên quan, không phải bằng chứng rằng kỹ thuật này có tính mới.
 
 ## Hướng đóng góp upstream
 

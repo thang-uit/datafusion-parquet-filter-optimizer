@@ -7,9 +7,12 @@
   CREATE VIEW, SELECT và DROP VIEW, không bị bỏ qua.
 - TPC-H data dùng DuckDB 2.0.1 tpch/dbgen và export cùng một bản Parquet ZSTD,
   131072 dòng/row group yêu cầu. Scale 0.1 chỉ kiểm tra phát triển. Chính thức
-  nghiên cứu chạy SF10 và SF30, đây không phải kết quả TPC được audit.
-- Taxi dùng nguyên tệp Yellow Taxi 2025-01. Dữ liệu tháng được khóa bằng SHA256.
-  SQL Taxi do dự án định nghĩa, không tuyên bố là bộ truy vấn chuẩn của TLC.
+  kiểm chứng đã chạy SF30, đây không phải kết quả TPC được audit.
+- Taxi dùng nguyên tệp Yellow Taxi 2025-01 để phát triển và 2025-02 để kiểm chứng.
+  Dữ liệu tháng được khóa bằng SHA256. SQL Taxi do dự án định nghĩa, không tuyên
+  bố là bộ truy vấn chuẩn của TLC. Hai mẫu lọc thời gian đổi tháng theo tệp dữ liệu,
+  giữ nguyên ngày/giờ. Mẫu gốc và bản đã gắn tháng có checksum riêng. Đợt giữ literal
+  tháng 01 trên tệp tháng 02 vẫn lưu riêng làm đối chứng điều kiện không khớp.
 - Sinh dữ liệu và nạp PostgreSQL ở ngoài thời gian truy vấn. PostgreSQL dùng
   native tables, ANALYZE, không tự tạo index. Đây là so sánh cách triển khai,
   không cô lập chi phí đọc Parquet của PostgreSQL.
@@ -20,7 +23,8 @@
   hoặc notebook khác đồng thời với lượt đo chính.
 - Có warmup, không xóa cache OS, nên gọi đúng warm-cache/fresh-process.
   Warmup không bảo đảm toàn bộ tệp SF30 luôn nằm trong RAM. Chạy ít nhất 7 lượt
-  chính cho báo cáo. Median và CI bootstrap chỉ mang tính mô tả,
+  chính cho báo cáo. Speedup dùng tỷ số hai median. CI bootstrap 95% lấy mẫu lại
+  các cặp cùng số thứ tự lượt đo, 2000 lần với seed 42. Đây là mô tả độ biến động,
   không tự chứng minh ý nghĩa thống kê hay tính độc lập của mẫu.
 - total_ms = đăng ký + lập kế hoạch + thực thi/materialize. Bao gồm lấy mẫu và
   quyết định. Loại JSON serialization, hiển thị kế hoạch và plotting. DuckDB/
@@ -40,7 +44,10 @@
   đúng, bảng status hiển thị những nhóm thiếu. Không tổng hợp thành speedup chung
   khi bộ query giữa các phương án khác nhau.
 - Không chỉnh tham số theo kết quả trên tập đánh giá. Mô hình, manifest, SQL hash,
-  phiên bản và cấu hình được giữ cùng experiment.json.
+  phiên bản và cấu hình được giữ cùng experiment.json. Worker đọc bản sao SQL và
+  mô hình đã khóa trong output, không đọc lại tệp nguồn đang được biên tập.
+  Ghi log sau kiểm tra tính đúng dùng thao tác thay tệp nguyên tử. Nếu không có
+  kết quả đối chứng đáng tin cậy, trạng thái là unverified, không tự xác nhận adaptive.
 
 ## Quy mô và resource
 

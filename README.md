@@ -4,9 +4,9 @@ Nghiên cứu lựa chọn vị trí lọc Parquet theo chi phí, triển khai b
 giá bằng TPC-H cùng NYC Yellow Taxi. Notebook trình bày số liệu chạy thật, kế hoạch
 thực thi và quyết định của từng phép quét.
 
-**Trạng thái:** nguyên mẫu chạy được. Chưa tuyên bố tối ưu toàn cục, chưa chứng
-minh tính mới và chưa hoàn thành đánh giá SF10/SF30. Các kết quả thử ban đầu
-không thay thế thí nghiệm trên dữ liệu holdout.
+**Trạng thái:** đã chạy kiểm chứng TPC-H SF30 và Taxi tháng 2025-02 bằng mô hình
+khóa sau giai đoạn phát triển. Có cải thiện trên một số truy vấn, đồng thời có
+regression và truy vấn thiếu bộ nhớ. Chưa tuyên bố tối ưu toàn cục hay tính mới.
 
 ## Phiên bản và môi trường
 
@@ -67,6 +67,7 @@ chưa dùng để chỉnh mô hình. `RUN_AGAIN=False` xem số liệu đã lưu
 ```bash
 pfbench prepare-tpch --output data/tpch/sf-0.1 --scale 0.1
 pfbench prepare-taxi --output data/taxi/2025-01 --months 2025-01
+pfbench taxi-queries --month 2025-01 --output data/workloads/taxi-2025-01
 ```
 
 Dữ liệu được từ chối ghi đè nếu thư mục không trống. Nếu bước chuẩn bị bị ngắt,
@@ -86,6 +87,7 @@ Chuẩn bị scale nghiên cứu bằng lệnh riêng, không dùng số liệu 
 pfbench prepare-tpch --output data/tpch/sf-10 --scale 10
 pfbench prepare-tpch --output data/tpch/sf-30 --scale 30
 pfbench prepare-taxi --output data/taxi/2025-02 --months 2025-02
+pfbench taxi-queries --month 2025-02 --output data/workloads/taxi-2025-02
 ```
 
 Nguồn Taxi: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
@@ -94,7 +96,7 @@ Nguồn Taxi: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
 
 ```bash
 pfbench run --manifest data/tpch/sf-0.1/manifest.json --queries benchmarks/tpch/queries --output results/tpch-run01 --strategies default on off adaptive duckdb --repeats 7 --warmups 1
-pfbench run --manifest data/taxi/2025-01/manifest.json --queries benchmarks/taxi/queries --output results/taxi-run01 --strategies default on off adaptive duckdb --repeats 7 --warmups 1
+pfbench run --manifest data/taxi/2025-01/manifest.json --queries data/workloads/taxi-2025-01 --output results/taxi-run01 --strategies default on off adaptive duckdb --repeats 7 --warmups 1
 ```
 
 Hai lệnh chạy lần lượt. Không chạy benchmark đồng thời với build, sinh dữ liệu
@@ -105,10 +107,14 @@ hoặc benchmark khác. `--threads 4`, `--memory-mib 1024`, `--timeout 300` là 
 
 ```bash
 pfbench run --manifest data/tpch/sf-30/manifest.json --queries benchmarks/tpch/queries --output results/tpch-sf30-v3 --strategies default on off adaptive duckdb --repeats 7 --warmups 1 --threads 4 --memory-mib 4096 --timeout 180
-pfbench run --manifest data/taxi/2025-02/manifest.json --queries benchmarks/taxi/queries --output results/taxi-feb-v3 --strategies default on off adaptive duckdb --repeats 7 --warmups 1 --threads 4 --memory-mib 1024 --timeout 60
+pfbench run --manifest data/taxi/2025-02/manifest.json --queries data/workloads/taxi-2025-02 --output results/taxi-feb-calendar-v3 --strategies default on off adaptive duckdb --repeats 7 --warmups 1 --threads 4 --memory-mib 1024 --timeout 60
 ```
 
 Thư mục output phải mới. Đổi tên nếu đã có kết quả, không xóa để chạy đè.
+Mỗi đợt lưu bản sao SQL và mô hình trong output để việc sửa tệp nguồn trong lúc
+đo không làm thay đổi đầu vào giữa các lượt. `taxi-queries` chỉ gắn tháng vào hai
+mẫu lọc thời gian, giữ nguyên ngày, giờ và cấu trúc SQL. Provenance ghi checksum
+của mẫu và bản đã gắn tháng, từ chối ghi đè SQL đã sửa.
 
 | Strategy | Ý nghĩa |
 |---|---|
@@ -154,7 +160,7 @@ phản ánh một cách triển khai bổ sung. Đối chứng chính của thu�
 | `crates/datafusion-filter/src/join_statistics.rs` | Ghép bộ lọc động với join qua expression ID và lấy thống kê |
 | `crates/datafusion-filter/src/optimizer.rs` | Physical optimizer rule và log quyết định |
 | `crates/bench-cli/src/main.rs` | Rust CLI, timing và kế hoạch có metrics |
-| `python/pfbench/datasets.py` | Chuẩn bị dữ liệu và checksum |
+| `python/pfbench/datasets.py` | Chuẩn bị dữ liệu, SQL Taxi theo tháng và checksum |
 | `python/pfbench/experiments.py` | Worker tuần tự, timeout, đo lặp, kiểm tra kết quả |
 | `python/pfbench/worker.py` | Đối chứng DuckDB/PostgreSQL |
 | `python/pfbench/validation.py` | So sánh kết quả theo kiểu và độ chính xác |
@@ -200,7 +206,7 @@ cho chính query đó. Đọc quy trình trước khi diễn giải biểu đồ
 Bộ lựa chọn có hai nhánh: lấy mẫu có giới hạn cho điều kiện tĩnh và dùng thống kê
 cho bộ lọc động từ hash join. Nhánh thống kê không đọc mẫu, nhưng phụ thuộc chất
 lượng ước lượng số dòng và miền khóa. Mô hình đã được chỉnh trên dữ liệu phát
-triển SF0.1/SF1 và Taxi 2025-01. Cần đánh giá độc lập ở scale/tháng chưa dùng.
+triển SF0.1/SF1 và Taxi 2025-01, sau đó khóa trước khi đo SF30 và Taxi 2025-02.
 
 Tham khảo: https://github.com/apache/datafusion/issues/22883
 

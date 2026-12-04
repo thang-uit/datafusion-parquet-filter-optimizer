@@ -6,6 +6,7 @@ import hashlib
 import json
 import shutil
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -14,6 +15,50 @@ import pyarrow.parquet as pq
 TABLES = ("region", "nation", "supplier", "customer", "part", "partsupp", "orders", "lineitem")
 ROOT = Path(__file__).resolve().parents[2]
 UPSTREAM = "https://raw.githubusercontent.com/apache/datafusion/56.0.0/benchmarks/queries"
+
+
+def materialize_taxi_queries(month: str, output: Path, source: Path | None = None) -> Path:
+    """Bind calendar literals to a dataset month, without changing query structure.
+
+    The checked-in templates use January 2025. Running those literal dates on a
+    February file would make its two time-window queries empty by construction.
+    Keep generated variants and their provenance separate from the templates.
+    """
+    if len(month) != 7 or date.fromisoformat(month + "-01").strftime("%Y-%m") != month:
+        raise ValueError("Month must have YYYY-MM format")
+    source = source or ROOT / "benchmarks/taxi/queries"
+    files = sorted(source.glob("*.sql"))
+    if not files:
+        raise FileNotFoundError(f"No SQL templates in {source}")
+    texts = {p.name: p.read_text().replace("2025-01-", month + "-") for p in files}
+    source_hashes = {p.name: sha256(p) for p in files}
+    provenance = output / "provenance.json"
+    if output.exists() and any(output.iterdir()):
+        if provenance.is_file():
+            old = json.loads(provenance.read_text())
+            if old.get("month") == month and old.get("source_sha256") == source_hashes:
+                actual = {p.name for p in output.glob("*.sql")}
+                if actual == set(texts) and all(
+                    (output / n).read_text() == t for n, t in texts.items()
+                ):
+                    return output
+        raise FileExistsError(f"Generated SQL differs: choose a new output folder: {output}")
+    output.mkdir(parents=True, exist_ok=True)
+    for name, text in texts.items():
+        (output / name).write_text(text)
+    provenance.write_text(
+        json.dumps(
+            {
+                "month": month,
+                "template_month": "2025-01",
+                "transformation": "calendar month only; days, hours and all other SQL unchanged",
+                "source_sha256": source_hashes,
+                "output_sha256": {n: sha256(output / n) for n in texts},
+            },
+            indent=2,
+        )
+    )
+    return output
 
 
 def sha256(path: Path) -> str:

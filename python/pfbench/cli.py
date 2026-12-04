@@ -21,6 +21,9 @@ def main():
     taxi.add_argument("--months", nargs="+", default=["2025-01"])
     queries = commands.add_parser("fetch-tpch-queries")
     queries.add_argument("--output", type=Path, default=Path("benchmarks/tpch/queries"))
+    taxi_queries = commands.add_parser("taxi-queries")
+    taxi_queries.add_argument("--month", required=True)
+    taxi_queries.add_argument("--output", type=Path, required=True)
     pg = commands.add_parser("load-postgres")
     pg.add_argument("--manifest", type=Path, required=True)
     pg.add_argument("--schema", default="pfbench")
@@ -51,6 +54,8 @@ def main():
         print(datasets.prepare_taxi(options.pop("output"), options.pop("months")))
     elif args.action == "fetch-tpch-queries":
         datasets.fetch_tpch_queries(args.output)
+    elif args.action == "taxi-queries":
+        print(datasets.materialize_taxi_queries(args.month, args.output))
     elif args.action == "load-postgres":
         from .postgres import load
 

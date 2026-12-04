@@ -123,7 +123,37 @@ def status_table(folder: Path):
     display(table.style.set_caption("Trạng thái tất cả lượt đo, gồm cả lỗi và timeout"))
 
 
-def plot_timings(folder: Path, title: str, strategies=None):
+def paired_speedups(folder: Path) -> pd.DataFrame:
+    """Descriptive paired bootstrap; preserve the repetition blocks across modes."""
+    frame = read_runs(folder)
+    expected = json.loads((folder / "experiment.json").read_text())["repeats"]
+    valid = frame[
+        frame.status.eq("ok")
+        & frame.correct.eq(True)
+        & frame.strategy.isin(["default", "adaptive"])
+    ]
+    rows = []
+    for query, group in valid.groupby("query", sort=True):
+        pairs = group.pivot(index="repetition", columns="strategy", values="total_ms")
+        if not {"default", "adaptive"}.issubset(pairs.columns) or len(pairs) != expected:
+            continue
+        values = pairs[["default", "adaptive"]].to_numpy()
+        if not np.isfinite(values).all() or (values <= 0).any():
+            continue
+        ratio = np.median(values[:, 0]) / np.median(values[:, 1])
+        low = high = np.nan
+        if len(values) >= 3:
+            indices = np.random.default_rng(42).integers(0, len(values), size=(2000, len(values)))
+            sampled = values[indices]
+            ratios = np.median(sampled[:, :, 0], axis=1) / np.median(sampled[:, :, 1], axis=1)
+            low, high = np.quantile(ratios, [0.025, 0.975])
+        rows.append(
+            {"query": query, "speedup": ratio, "ci_low": low, "ci_high": high, "pairs": len(values)}
+        )
+    return pd.DataFrame(rows, columns=["query", "speedup", "ci_low", "ci_high", "pairs"])
+
+
+def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True):
     """Grouped timing bars and a separate speedup figure. Save exportable PNG/SVG."""
     chart_prefix = "timings-strategies" if strategies is not None else "timings-engines"
     stats = summary(folder)
@@ -203,13 +233,28 @@ def plot_timings(folder: Path, title: str, strategies=None):
     display(figure)
     plt.close(figure)
     pivot = stats.pivot(index="query", columns="strategy", values="median_ms")
-    if {"default", "adaptive"}.issubset(pivot.columns):
-        speedup = (pivot["default"] / pivot["adaptive"]).dropna()
+    if show_speedup and {"default", "adaptive"}.issubset(pivot.columns):
+        intervals = paired_speedups(folder).set_index("query")
+        speedup = intervals.speedup
         fig, ax = plt.subplots(figsize=(15, 3.8))
-        ax.bar(speedup.index, speedup, color=["#7C3AED" if s >= 1 else "#BE185D" for s in speedup])
+        x = np.arange(len(speedup))
+        colors = [
+            "#7C3AED" if lo > 1 else "#BE185D" if hi < 1 else "#94A3B8"
+            for lo, hi in zip(intervals.ci_low, intervals.ci_high, strict=True)
+        ]
+        ax.bar(x, speedup, color=colors)
+        ax.set_xticks(x, speedup.index)
+        good = np.isfinite(intervals[["ci_low", "ci_high"]]).all(axis=1).to_numpy()
+        centers = (intervals.ci_low.to_numpy() + intervals.ci_high.to_numpy()) / 2
+        half = (intervals.ci_high.to_numpy() - intervals.ci_low.to_numpy()) / 2
+        ax.errorbar(x[good], centers[good], yerr=half[good], fmt="none", color="#334155", capsize=2)
         ax.axhline(1, color="#475569", linestyle="--", linewidth=1)
         ax.set_ylabel("DataFusion gốc / bản lựa chọn")
-        ax.set_title("Trên 1×: nhanh hơn · Dưới 1×: chậm hơn", loc="left", fontsize=13)
+        ax.set_title(
+            "Trên 1×: nhanh hơn · CI bootstrap theo cặp 95% mang tính mô tả",
+            loc="left",
+            fontsize=13,
+        )
         ax.grid(axis="y", color="#E2E8F0")
         ax.set_axisbelow(True)
         fig.tight_layout()
@@ -308,6 +353,9 @@ def comparison(folder: Path) -> pd.DataFrame:
     table["Chi phí đo tại scan (ms)"] = stats[stats.strategy.eq("adaptive")].set_index("query")[
         "selection_ms"
     ]
+    intervals = paired_speedups(folder).set_index("query")
+    table["CI 95% thấp"] = intervals.ci_low
+    table["CI 95% cao"] = intervals.ci_high
     display(
         table.style.format("{:.3f}").set_caption(
             "Toàn bộ truy vấn so sánh được · tỷ số >1 nhanh hơn · thay đổi âm là giảm thời gian"

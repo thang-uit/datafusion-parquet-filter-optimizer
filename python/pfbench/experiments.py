@@ -204,6 +204,16 @@ def run_suite(
     verify_manifest(manifest)
     output.mkdir(parents=True, exist_ok=False)
     (output / "plans").mkdir()
+    # Workers must read the same inputs even if a developer edits the source
+    # SQL/model while a long experiment is running. Freeze small inputs once.
+    source_model = model.resolve()
+    (output / "queries").mkdir()
+    for query in query_files:
+        (output / "queries" / query.name).write_bytes(query.read_bytes())
+    query_files = sorted((output / "queries").glob("*.sql"))
+    frozen_model = output / "model.json"
+    frozen_model.write_bytes(model.read_bytes())
+    model = frozen_model
     # A long PostgreSQL query in Docker can evict native engine pages from the
     # host cache. Keep the primary native comparison in one randomized cohort,
     # then run PostgreSQL separately. Record this choice instead of claiming all
@@ -231,6 +241,7 @@ def run_suite(
         "timing_scope": "registration + planning + execution; includes adaptive probe",
         "postgres_note": "native tables; work_mem is per operator; server RSS not measured",
         "model_sha256": sha256(model) if model else None,
+        "model_source": str(source_model),
         "model": json.loads(model.read_text()) if model else "compiled default CostParameters",
         "cargo_lock_sha256": sha256(ROOT / "Cargo.lock"),
         "binary_sha256": sha256(ROOT / "target/release/parquet-filter-bench"),
@@ -300,7 +311,15 @@ def run_suite(
         record = json.loads(line)
         if record["status"] == "ok":
             results = references[record["query"]]
-            reference = results.get("default", results.get("off", next(iter(results.values()))))
+            reference_strategy = next(
+                (s for s in ["default", "off", "on", "duckdb", "postgres"] if s in results), None
+            )
+            if reference_strategy is None:
+                record.update(status="unverified", correct=False, reference_strategy=None)
+                validated.append(record)
+                continue
+            reference = results[reference_strategy]
+            record["reference_strategy"] = reference_strategy
             path = (
                 output
                 / "plans"
@@ -312,7 +331,10 @@ def run_suite(
                 record["status"] = "mismatch"
                 mismatch_count += 1
         validated.append(record)
-    (output / "runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in validated))
+    # Preserve the complete raw log if validation or writing is interrupted.
+    temporary = output / "runs.validated.jsonl.tmp"
+    temporary.write_text("".join(json.dumps(r) + "\n" for r in validated))
+    temporary.replace(output / "runs.jsonl")
     if mismatch_count:
         raise RuntimeError(f"{mismatch_count} result mismatches; inspect {output}")
     return output
