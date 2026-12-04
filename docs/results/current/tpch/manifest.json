@@ -1,0 +1,84 @@
+{
+  "tables": {
+    "region": "region",
+    "nation": "nation",
+    "supplier": "supplier",
+    "customer": "customer",
+    "part": "part",
+    "partsupp": "partsupp",
+    "orders": "orders",
+    "lineitem": "lineitem"
+  },
+  "files": [
+    {
+      "table": "region",
+      "path": "region/part-0.parquet",
+      "bytes": 1009,
+      "sha256": "aa60e5576ee6ff2ec7501769f6653306121437d1c4950c5ed28b4f3f62af1a16",
+      "rows": 5,
+      "row_groups": 1
+    },
+    {
+      "table": "nation",
+      "path": "nation/part-0.parquet",
+      "bytes": 2022,
+      "sha256": "91879e3dab1866b8396c6e863317bb63da7d26c65036e26c840ab4fd6a826ac6",
+      "rows": 25,
+      "row_groups": 1
+    },
+    {
+      "table": "supplier",
+      "path": "supplier/part-0.parquet",
+      "bytes": 15267191,
+      "sha256": "bb32bc3b2c8d75ec5c194dc4cd93e590727ca446e3a7e371834cadc17bfd7162",
+      "rows": 300000,
+      "row_groups": 3
+    },
+    {
+      "table": "customer",
+      "path": "customer/part-0.parquet",
+      "bytes": 239288607,
+      "sha256": "1e47176ac31d78318e27cd8256422df2966f9c2516a63a4d9ed65734d05a5db1",
+      "rows": 4500000,
+      "row_groups": 35
+    },
+    {
+      "table": "part",
+      "path": "part/part-0.parquet",
+      "bytes": 123539649,
+      "sha256": "bf62ab0e1552fefd137d3321a4e83bbaa3045c0559d55bae050c532a69c0dc6b",
+      "rows": 6000000,
+      "row_groups": 46
+    },
+    {
+      "table": "partsupp",
+      "path": "partsupp/part-0.parquet",
+      "bytes": 844746721,
+      "sha256": "bd5a00eb545afb47fa4e381f45a3dc114fc4fe33255e3ae3b82b7f697fd5a69a",
+      "rows": 24000000,
+      "row_groups": 183
+    },
+    {
+      "table": "orders",
+      "path": "orders/part-0.parquet",
+      "bytes": 1196767996,
+      "sha256": "19d5a3d2e370b998d232a5a826a35a06a6dec798b5a471a914d16d273f85e0ee",
+      "rows": 45000000,
+      "row_groups": 343
+    },
+    {
+      "table": "lineitem",
+      "path": "lineitem/part-0.parquet",
+      "bytes": 4745523834,
+      "sha256": "a13b1fa79a35411f663599719ef8c933b954615d5437eaac2be8aa9ebb2609b4",
+      "rows": 179998372,
+      "row_groups": 1372
+    }
+  ],
+  "dataset": "tpch",
+  "scale_factor": 30.0,
+  "generator": "DuckDB 2.0.1 tpch extension dbgen",
+  "development_scale": false,
+  "compression": "zstd",
+  "requested_row_group_rows": 131072
+}

@@ -1,0 +1,106 @@
+{
+  "engine": "datafusion",
+  "version": "56.0.0",
+  "strategy": "adaptive",
+  "threads": 4,
+  "memory_mib": 4096,
+  "registration_ms": 9.742833,
+  "planning_ms": 5.96425,
+  "execution_ms": 2172.0439589999996,
+  "total_ms": 2187.7510419999994,
+  "columns": [
+    "avg_yearly"
+  ],
+  "column_types": [
+    "Float64"
+  ],
+  "rows": [
+    [
+      "9685691.297142858"
+    ]
+  ],
+  "logical_plan": "Projection: sum(lineitem.l_extendedprice) / Float64(7) AS avg_yearly\n  Aggregate: groupBy=[[]], aggr=[[sum(lineitem.l_extendedprice)]]\n    Filter: part.p_partkey = lineitem.l_partkey AND part.p_brand = Utf8(\"Brand#23\") AND part.p_container = Utf8(\"MED BOX\") AND lineitem.l_quantity < (<subquery>)\n      Subquery:\n        Projection: Float64(0.2) * avg(lineitem.l_quantity)\n          Aggregate: groupBy=[[]], aggr=[[avg(lineitem.l_quantity)]]\n            Filter: lineitem.l_partkey = outer_ref(part.p_partkey)\n              TableScan: lineitem\n      Cross Join:\n        TableScan: lineitem\n        TableScan: part",
+  "physical_plan": "ProjectionExec: expr=[CAST(sum(lineitem.l_extendedprice)@0 AS Float64) / 7 as avg_yearly], metrics=[output_rows=1, elapsed_compute=2.92µs, output_bytes=8.0 B, output_batches=1, expr_0_eval_time=2.71µs]\n  AggregateExec: mode=Final, gby=[], aggr=[sum(lineitem.l_extendedprice)], metrics=[output_rows=1, elapsed_compute=3.46µs, output_bytes=16.0 B, output_batches=1, agg_expr_0_arguments_time=1.17µs, agg_expr_0_evaluate_time=250ns, agg_expr_0_merge_time=501ns, output_rows_skew=0%]\n    CoalescePartitionsExec, metrics=[output_rows=4, elapsed_compute=26.71µs, output_bytes=64.0 B, output_batches=4]\n      AggregateExec: mode=Partial, gby=[], aggr=[sum(lineitem.l_extendedprice)], metrics=[output_rows=4, elapsed_compute=30.71µs, output_bytes=64.0 B, output_batches=4, agg_expr_0_arguments_time=1.46µs, agg_expr_0_state_time=10.79µs, agg_expr_0_update_time=6.00µs, output_rows_skew=0%]\n        HashJoinExec: mode=Partitioned, join_type=LeftSemi, on=[(p_partkey@2, l_partkey@1)], filter=CAST(l_quantity@0 AS Decimal128(30, 15)) < Float64(0.2) * avg(lineitem.l_quantity)@1, projection=[l_extendedprice@1], metrics=[output_rows=16.35 K, elapsed_compute=5.17ms, output_bytes=451.0 KB, output_batches=4, build_mem_used=12.4 MB, array_map_created_count=0, build_input_batches=24, build_input_rows=182.7 K, input_batches=8, input_rows=22.44 K, build_time=1.80ms, join_time=3.37ms, avg_fanout=2997.44% (182.7 K/6.09 K), output_rows_skew=0.17%, probe_hit_rate=100% (6.09 K/6.09 K)]\n          RepartitionExec: partitioning=Hash([p_partkey@2], 4), input_partitions=4, metrics=[output_rows=182.7 K, elapsed_compute=14.42µs, output_bytes=7.5 MB, output_batches=24, spill_count=0, spilled_bytes=0.0 B, spilled_rows=0, fetch_time=5.39s, repartition_time=828.55µs, send_time=287.80µs, output_rows_skew=0.21%]\n            HashJoinExec: mode=CollectLeft, join_type=Inner, on=[(p_partkey@0, l_partkey@0)], projection=[l_quantity@2, l_extendedprice@3, p_partkey@0], metrics=[output_rows=182.7 K, elapsed_compute=1.07s, output_bytes=7.5 MB, output_batches=24, build_mem_used=335.5 KB, array_map_created_count=0, build_input_batches=4, build_input_rows=6.09 K, input_batches=22.13 K, input_rows=180.0 M, build_time=137.25µs, join_time=1.07s, avg_fanout=100% (182.7 K/182.7 K), output_rows_skew=0.01%, probe_hit_rate=0.1% (182.7 K/180.0 M)]\n              CoalescePartitionsExec, metrics=[output_rows=6.09 K, elapsed_compute=2.75µs, output_bytes=1024.0 KB, output_batches=4]\n                FilterExec: p_brand@1 = Brand#23 AND p_container@2 = MED BOX, projection=[p_partkey@0], metrics=[output_rows=6.09 K, elapsed_compute=27.94ms, output_bytes=1024.0 KB, output_batches=4, selectivity=0.1% (6.09 K/6.00 M)]\n                  DataSourceExec: file_groups={4 groups: [[<PROJECT>/data/tpch/sf-30/part/part-0.parquet:0..30884913], [<PROJECT>/data/tpch/sf-30/part/part-0.parquet:30884913..61769826], [<PROJECT>/data/tpch/sf-30/part/part-0.parquet:61769826..92654739], [<PROJECT>/data/tpch/sf-30/part/part-0.parquet:92654739..123539649]]}, projection=[p_partkey, p_brand, p_container], file_type=parquet, predicate=p_brand@3 = Brand#23 AND p_container@6 = MED BOX, pruning_predicate=p_brand_null_count@2 != row_count@3 AND p_brand_min@0 <= Brand#23 AND Brand#23 <= p_brand_max@1 AND p_container_null_count@6 != row_count@3 AND p_container_min@4 <= MED BOX AND MED BOX <= p_container_max@5, required_guarantees=[p_brand in (Brand#23), p_container in (MED BOX)], metrics=[output_rows=6.00 M, elapsed_compute=59.30ms, output_bytes=258.9 MB, output_batches=207, files_ranges_pruned_statistics=4 total → 4 matched, row_groups_pruned_statistics=46 total → 46 matched, row_groups_pruned_bloom_filter=46 total → 46 matched, page_index_pages_pruned=0 total → 0 matched, page_index_rows_pruned=0 total → 0 matched, limit_pruned_row_groups=0 total → 0 matched, batches_split=732, bytes_processed=117.8 MB, bytes_scanned=13.6 MB, file_open_errors=0, file_scan_errors=0, files_opened=4, files_processed=4, num_predicate_creation_errors=0, page_index_load_skipped=4, predicate_evaluation_errors=0, pushdown_rows_matched=0, pushdown_rows_pruned=0, row_groups_pruned_dynamic_filter=0, predicate_cache_inner_records=0, predicate_cache_records=0, bloom_filter_eval_time=2.37ms, metadata_load_time=108.26µs, page_index_eval_time=218ns, row_pushdown_eval_time=12ns, statistics_eval_time=360.09µs, time_elapsed_opening=10.79ms, time_elapsed_processing=65.02ms, time_elapsed_scanning_total=91.40ms, time_elapsed_scanning_until_data=6.11ms, output_rows_skew=0.35%, scan_efficiency_ratio=11.55% (14.27 M/123.5 M)]\n              DataSourceExec: file_groups={4 groups: [[<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:0..1186380959], [<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:1186380959..2372761918], [<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:2372761918..3559142877], [<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:3559142877..4745523834]]}, projection=[l_partkey, l_quantity, l_extendedprice], file_type=parquet, predicate=DynamicFilter [ l_partkey@1 >= 2409 AND l_partkey@1 <= 5997727 AND hash_lookup ], dynamic_rg_pruning=eligible, pruning_predicate=l_partkey_null_count@1 != row_count@2 AND l_partkey_max@0 >= 2409 AND l_partkey_null_count@1 != row_count@2 AND l_partkey_min@3 <= 5997727 AND l_partkey_null_count@1 != row_count@2 AND KEY_RANGE_BITMAP(l_partkey_min@3, l_partkey_max@0, 6069/1048576 buckets), required_guarantees=[], metrics=[output_rows=180.0 M, elapsed_compute=3.94s, output_bytes=6.7 GB, output_batches=5.67 K, files_ranges_pruned_statistics=4 total → 4 matched, row_groups_pruned_statistics=1.37 K total → 1.37 K matched, page_index_pages_pruned=0 total → 0 matched, page_index_rows_pruned=0 total → 0 matched, limit_pruned_row_groups=0 total → 0 matched, batches_split=21.95 K, bytes_processed=4.4 GB, bytes_scanned=1338.5 MB, file_open_errors=0, file_scan_errors=0, files_opened=4, files_processed=4, num_predicate_creation_errors=0, page_index_load_skipped=4, predicate_evaluation_errors=0, pushdown_rows_matched=0, pushdown_rows_pruned=0, row_groups_pruned_dynamic_filter=0, predicate_cache_inner_records=0, predicate_cache_records=0, bloom_filter_eval_time=8.26µs, metadata_load_time=36.13µs, page_index_eval_time=136ns, row_pushdown_eval_time=12ns, statistics_eval_time=445.01µs, time_elapsed_opening=1.43ms, time_elapsed_processing=3.96s, time_elapsed_scanning_total=5.29s, time_elapsed_scanning_until_data=12.67ms, output_rows_skew=0.01%, scan_efficiency_ratio=29.57% (1.40 B/4.75 B)]\n          ProjectionExec: expr=[CAST(0.2 * CAST(avg(lineitem.l_quantity)@1 AS Float64) AS Decimal128(30, 15)) as Float64(0.2) * avg(lineitem.l_quantity), l_partkey@0 as l_partkey], metrics=[output_rows=6.09 K, elapsed_compute=89.71µs, output_bytes=159.2 KB, output_batches=4, expr_0_eval_time=87.96µs, expr_1_eval_time=292ns]\n            AggregateExec: mode=FinalPartitioned, gby=[l_partkey@0 as l_partkey], aggr=[avg(lineitem.l_quantity)], metrics=[output_rows=6.09 K, elapsed_compute=346.12µs, output_bytes=159.2 KB, output_batches=4, spill_count=0, spilled_bytes=0.0 B, spilled_rows=0, agg_expr_0_arguments_time=2.04µs, agg_expr_0_evaluate_time=64.33µs, agg_expr_0_merge_time=58.21µs, agg_expr_0_state_time=4ns, aggregate_arguments_time=3.71µs, aggregation_time=58.62µs, emitting_time=66.67µs, time_calculating_group_ids=201.42µs, output_rows_skew=0.16%]\n              RepartitionExec: partitioning=Hash([l_partkey@0], 4), input_partitions=4, metrics=[output_rows=24.36 K, elapsed_compute=5.46µs, output_bytes=1024.0 KB, output_batches=4, spill_count=0, spilled_bytes=0.0 B, spilled_rows=0, fetch_time=3.22s, repartition_time=130.96µs, send_time=39.04µs, output_rows_skew=0.16%]\n                AggregateExec: mode=Partial, gby=[l_partkey@0 as l_partkey], aggr=[avg(lineitem.l_quantity)], metrics=[output_rows=24.36 K, elapsed_compute=7.85ms, output_bytes=1051.0 KB, output_batches=4, spill_count=0, spilled_bytes=0.0 B, spilled_rows=0, early_emit_count=0, skipped_aggregation_rows=0, agg_expr_0_arguments_time=150.25µs, agg_expr_0_convert_to_state_time=4ns, agg_expr_0_state_time=9.38µs, agg_expr_0_update_time=1.70ms, aggregate_arguments_time=341.97µs, aggregation_time=1.78ms, emitting_time=24.29µs, time_calculating_group_ids=5.17ms, output_rows_skew=0%, reduction_factor=13.34% (24.36 K/182.7 K)]\n                  DataSourceExec: file_groups={4 groups: [[<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:0..1186380959], [<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:1186380959..2372761918], [<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:2372761918..3559142877], [<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet:3559142877..4745523834]]}, projection=[l_partkey, l_quantity], file_type=parquet, predicate=DynamicFilter [ l_partkey@1 >= 2409 AND l_partkey@1 <= 5997727 AND hash_lookup ], dynamic_rg_pruning=eligible, pruning_predicate=l_partkey_null_count@1 != row_count@2 AND l_partkey_max@0 >= 2409 AND l_partkey_null_count@1 != row_count@2 AND l_partkey_min@3 <= 5997727 AND l_partkey_null_count@1 != row_count@2 AND KEY_RANGE_BITMAP(l_partkey_min@3, l_partkey_max@0, 10523/1048576 buckets), required_guarantees=[], metrics=[output_rows=182.7 K, elapsed_compute=3.04s, output_bytes=4.2 MB, output_batches=1.37 K, files_ranges_pruned_statistics=4 total → 4 matched, row_groups_pruned_statistics=1.37 K total → 1.37 K matched, page_index_pages_pruned=0 total → 0 matched, page_index_rows_pruned=0 total → 0 matched, limit_pruned_row_groups=0 total → 0 matched, batches_split=0, bytes_processed=4.4 GB, bytes_scanned=737.2 MB, file_open_errors=0, file_scan_errors=0, files_opened=4, files_processed=4, num_predicate_creation_errors=0, page_index_load_skipped=4, predicate_evaluation_errors=0, pushdown_rows_matched=182.7 K, pushdown_rows_pruned=179.8 M, row_groups_pruned_dynamic_filter=0, predicate_cache_inner_records=180.0 M, predicate_cache_records=182.7 K, bloom_filter_eval_time=8.17µs, metadata_load_time=69.67µs, page_index_eval_time=217ns, row_pushdown_eval_time=1.06s, statistics_eval_time=543.84µs, time_elapsed_opening=2.10ms, time_elapsed_processing=3.05s, time_elapsed_scanning_total=3.22s, time_elapsed_scanning_until_data=10.65ms, output_rows_skew=0.01%, scan_efficiency_ratio=16.29% (773.0 M/4.75 B)]\n",
+  "decisions": [
+    {
+      "files": [
+        "<PROJECT>/data/tpch/sf-30/part/part-0.parquet"
+      ],
+      "predicate": "p_brand@3 = Brand#23 AND p_container@6 = MED BOX",
+      "decision": {
+        "pushdown": false,
+        "reason": "insufficient_estimated_saving",
+        "estimated_post_scan_ns": 46977372.75,
+        "estimated_pushdown_ns": 47194588.37637231,
+        "estimated_keep_fraction": 0.014129699113927923
+      },
+      "features": {
+        "rows": 6000000,
+        "parallelism": 4,
+        "filter_bytes": 8339986,
+        "payload_bytes": 48001103,
+        "sample_rows": 512,
+        "sample_matches": 2,
+        "transition_fraction": 0.007827788649706457,
+        "decode_ns_per_byte": 12.391341891658511,
+        "predicate_ns_per_row": 28.970703125,
+        "probe_ns": 588292.0,
+        "residual_filter_required": false,
+        "metadata_keep_fraction": null,
+        "metadata_kind": null
+      },
+      "join_estimate": null,
+      "selection_ms": 0.617083
+    },
+    {
+      "files": [
+        "<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet"
+      ],
+      "predicate": "DynamicFilter [ empty ]",
+      "decision": {
+        "pushdown": false,
+        "reason": "join_filter_not_cost_effective",
+        "estimated_post_scan_ns": 719993488.0,
+        "estimated_pushdown_ns": 666407972.6556,
+        "estimated_keep_fraction": 0.001
+      },
+      "features": null,
+      "join_estimate": {
+        "build_rows": 6000.0,
+        "probe_rows": 179998372.0,
+        "probe_distinct_keys": 6000000.0,
+        "payload_bytes_per_row": 32.0,
+        "aggregate_stages": 0,
+        "parallelism": 4
+      },
+      "selection_ms": 0.010499999999999999
+    },
+    {
+      "files": [
+        "<PROJECT>/data/tpch/sf-30/lineitem/part-0.parquet"
+      ],
+      "predicate": "DynamicFilter [ empty ]",
+      "decision": {
+        "pushdown": true,
+        "reason": "estimated_join_filter_saving",
+        "estimated_post_scan_ns": 1619985348.0,
+        "estimated_pushdown_ns": 557004473.1584227,
+        "estimated_keep_fraction": 0.029999666666666668
+      },
+      "features": null,
+      "join_estimate": {
+        "build_rows": 179998.0,
+        "probe_rows": 179998372.0,
+        "probe_distinct_keys": 6000000.0,
+        "payload_bytes_per_row": 16.0,
+        "aggregate_stages": 1,
+        "parallelism": 4
+      },
+      "selection_ms": 0.00325
+    }
+  ],
+  "plan_only": false,
+  "process_wall_ms": 2200.5377919995226,
+  "peak_worker_rss_mib": 121.59375,
+  "rss_scope": "engine_process"
+}

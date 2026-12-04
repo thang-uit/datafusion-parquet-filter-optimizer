@@ -1,0 +1,435 @@
+Truy vấn,Lượt,Lọc trong bộ đọc,Căn cứ,Giữ lại trong mẫu (%),Giữ lại ước lượng (%),Dòng nhánh dựng (ước lượng),Dòng nhánh dò (ước lượng),Miền khóa dò (ước lượng),Tầng gom nhóm trước join,Chi phí lựa chọn (ms),Lý do,Điều kiện
+q01,0,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.693917,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q01,1,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.6343749999999995,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q01,2,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.279292,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q01,3,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.336875,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q01,4,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.433333,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q01,5,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.487125,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q01,6,False,Mẫu quét,99.0234375,99.58217599266868,,,,,6.370916,insufficient_estimated_saving,l_shipdate@10 <= 1998-09-02
+q02,0,False,Giữ mặc định,,,,,,,0.015792,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,0,False,Giữ mặc định,,,,,,,0.0029579999999999997,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,0,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.003417,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,0,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.004333,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,0,False,Giữ mặc định,,,,,,,0.001709,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,0,False,Giữ mặc định,,,,,,,0.0014160000000000002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,0,False,Giữ mặc định,,,,,,,0.002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,0,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002084,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,1,False,Giữ mặc định,,,,,,,0.01275,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,1,False,Giữ mặc định,,,,,,,0.003209,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,1,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.003625,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,1,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.004291,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,1,False,Giữ mặc định,,,,,,,0.001709,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,1,False,Giữ mặc định,,,,,,,0.0014160000000000002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,1,False,Giữ mặc định,,,,,,,0.002125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,1,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002125,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,2,False,Giữ mặc định,,,,,,,0.012083,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,2,False,Giữ mặc định,,,,,,,0.003084,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,2,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.003458,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,2,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.004292,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,2,False,Giữ mặc định,,,,,,,0.00175,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,2,False,Giữ mặc định,,,,,,,0.0014169999999999999,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,2,False,Giữ mặc định,,,,,,,0.002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,2,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002167,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,3,False,Giữ mặc định,,,,,,,0.012792000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,3,False,Giữ mặc định,,,,,,,0.002875,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,3,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.003458,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,3,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.004167,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,3,False,Giữ mặc định,,,,,,,0.001708,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,3,False,Giữ mặc định,,,,,,,0.001375,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,3,False,Giữ mặc định,,,,,,,0.0020829999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,3,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002125,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,4,False,Giữ mặc định,,,,,,,0.01475,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,4,False,Giữ mặc định,,,,,,,0.003167,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,4,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.003459,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,4,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.004417,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,4,False,Giữ mặc định,,,,,,,0.00175,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,4,False,Giữ mặc định,,,,,,,0.001459,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,4,False,Giữ mặc định,,,,,,,0.002084,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,4,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.0022500000000000003,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,5,False,Giữ mặc định,,,,,,,0.012,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,5,False,Giữ mặc định,,,,,,,0.002959,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,5,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.003708,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,5,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.0041659999999999996,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,5,False,Giữ mặc định,,,,,,,0.001708,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,5,False,Giữ mặc định,,,,,,,0.001542,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,5,False,Giữ mặc định,,,,,,,0.002042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,5,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.0022500000000000003,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,6,False,Giữ mặc định,,,,,,,0.013708,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,6,False,Giữ mặc định,,,,,,,0.003208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,6,False,Thống kê hash join,,0.4,24000.0,24000000.0,6000000.0,0.0,0.0037500000000000003,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q02,6,False,Thống kê hash join,,32.0,96000.0,300000.0,300000.0,0.0,0.004208,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q02,6,False,Giữ mặc định,,,,,,,0.001666,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = EUROPE
+q02,6,False,Giữ mặc định,,,,,,,0.0014160000000000002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,6,False,Giữ mặc định,,,,,,,0.002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q02,6,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002208,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q03,0,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.42250000000000004,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,0,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.020041999999999997,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,0,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.004542,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q03,1,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.38804099999999997,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,1,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.007625,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,1,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.0043749999999999995,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q03,2,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.413667,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,2,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.010667,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,2,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.0043749999999999995,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q03,3,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.41779099999999997,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,3,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.007875,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,3,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.004417,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q03,4,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.453917,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,4,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.010750000000000001,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,4,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.004541,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q03,5,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.4445,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,5,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.012166,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,5,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.004458,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q03,6,False,Mẫu quét,21.2890625,25.041938695931954,,,,,0.409625,insufficient_estimated_saving,c_mktsegment@6 = BUILDING
+q03,6,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.007916,join_filter_not_cost_effective,o_orderdate@4 < 1995-03-15 AND DynamicFilter [ empty ]
+q03,6,False,Thống kê hash join,,4.522700057180667,4376559.0,179998372.0,96768721.0,0.0,0.004541,join_filter_not_cost_effective,l_shipdate@10 > 1995-03-15 AND DynamicFilter [ empty ]
+q04,0,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.301375,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,0,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.012167,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q04,1,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.364125,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,1,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.01175,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q04,2,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.394417,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,2,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.012417,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q04,3,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.3484580000000002,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,3,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.007958000000000002,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q04,4,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.340292,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,4,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.0125,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q04,5,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.342375,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,5,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.007541,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q04,6,False,Mẫu quét,5.2734375,7.563848553464609,,,,,1.298791,insufficient_estimated_saving,o_orderdate@4 >= 1993-07-01 AND o_orderdate@4 < 1993-10-01
+q04,6,False,Thống kê hash join,,0.9770505832559494,1739402.0,179998372.0,178025788.0,0.0,0.00725,join_filter_not_cost_effective,l_receiptdate@12 > l_commitdate@11 AND DynamicFilter [ empty ]
+q05,0,False,Giữ mặc định,,,,,,,0.010375,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,0,False,Giữ mặc định,,,,,,,0.005958000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,0,False,Giữ mặc định,,,,,,,0.002791,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,0,False,Giữ mặc định,,,,,,,0.002333,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,0,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.005833,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,0,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.003709,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q05,1,False,Giữ mặc định,,,,,,,0.012792000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,1,False,Giữ mặc định,,,,,,,0.003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,1,False,Giữ mặc định,,,,,,,0.0027089999999999996,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,1,False,Giữ mặc định,,,,,,,0.002375,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,1,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.010499999999999999,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,1,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.0036669999999999997,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q05,2,False,Giữ mặc định,,,,,,,0.013583,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,2,False,Giữ mặc định,,,,,,,0.003042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,2,False,Giữ mặc định,,,,,,,0.002875,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,2,False,Giữ mặc định,,,,,,,0.002334,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,2,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.006041,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,2,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.0037500000000000003,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q05,3,False,Giữ mặc định,,,,,,,0.016,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,3,False,Giữ mặc định,,,,,,,0.003083,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,3,False,Giữ mặc định,,,,,,,0.002875,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,3,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,3,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.005791999999999999,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,3,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.003708,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q05,4,False,Giữ mặc định,,,,,,,0.017416,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,4,False,Giữ mặc định,,,,,,,0.003167,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,4,False,Giữ mặc định,,,,,,,0.00275,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,4,False,Giữ mặc định,,,,,,,0.002334,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,4,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.005958000000000001,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,4,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.003625,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q05,5,False,Giữ mặc định,,,,,,,0.010542,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,5,False,Giữ mặc định,,,,,,,0.007416,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,5,False,Giữ mặc định,,,,,,,0.0029579999999999997,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,5,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,5,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.010459,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,5,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.003583,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q05,6,False,Giữ mặc định,,,,,,,0.0115,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = ASIA
+q05,6,False,Giữ mặc định,,,,,,,0.003209,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,6,False,Giữ mặc định,,,,,,,0.002666,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,6,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q05,6,False,Thống kê hash join,,100.0,4500000.0,45000000.0,4499999.0,0.0,0.009958,join_filter_not_cost_effective,o_orderdate@4 >= 1994-01-01 AND o_orderdate@4 < 1995-01-01 AND DynamicFilter [ empty ]
+q05,6,False,Thống kê hash join,,3.803027174045774,6845387.0,179998372.0,179998372.0,0.0,0.003625,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q06,0,False,Mẫu quét,1.3671875,2.794934939259162,,,,,7.893583,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q06,1,False,Mẫu quét,1.3671875,2.794934939259162,,,,,6.801583,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q06,2,False,Mẫu quét,1.3671875,2.794934939259162,,,,,7.526292000000001,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q06,3,False,Mẫu quét,1.3671875,2.794934939259162,,,,,6.973333,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q06,4,False,Mẫu quét,1.3671875,2.794934939259162,,,,,7.339041999999999,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q06,5,False,Mẫu quét,1.3671875,2.794934939259162,,,,,7.7435,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q06,6,False,Mẫu quét,1.3671875,2.794934939259162,,,,,7.277583,insufficient_estimated_saving,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND l_discount@6 >= 0.05 AND l_discount@6 <= 0.07 AND l_quantity@4 < 24.00
+q07,0,False,Giữ mặc định,,,,,,,0.010667,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,0,False,Giữ mặc định,,,,,,,0.002417,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,0,False,Giữ mặc định,,,,,,,0.00425,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,0,False,Giữ mặc định,,,,,,,0.002375,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,0,False,Giữ mặc định,,,,,,,0.002208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,0,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.007666000000000001,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q07,1,False,Giữ mặc định,,,,,,,0.011333,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,1,False,Giữ mặc định,,,,,,,0.0025,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,1,False,Giữ mặc định,,,,,,,0.004417,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,1,False,Giữ mặc định,,,,,,,0.002458,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,1,False,Giữ mặc định,,,,,,,0.002167,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,1,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.007917,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q07,2,False,Giữ mặc định,,,,,,,0.014,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,2,False,Giữ mặc định,,,,,,,0.002334,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,2,False,Giữ mặc định,,,,,,,0.00425,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,2,False,Giữ mặc định,,,,,,,0.002333,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,2,False,Giữ mặc định,,,,,,,0.002042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,2,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.00775,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q07,3,False,Giữ mặc định,,,,,,,0.010583,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,3,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,3,False,Giữ mặc định,,,,,,,0.004125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,3,False,Giữ mặc định,,,,,,,0.002334,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,3,False,Giữ mặc định,,,,,,,0.002125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,3,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.007666999999999999,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q07,4,False,Giữ mặc định,,,,,,,0.025375,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,4,False,Giữ mặc định,,,,,,,0.003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,4,False,Giữ mặc định,,,,,,,0.005417,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,4,False,Giữ mặc định,,,,,,,0.008166,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,4,False,Giữ mặc định,,,,,,,0.005208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,4,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.009417,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q07,5,False,Giữ mặc định,,,,,,,0.013125000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,5,False,Giữ mặc định,,,,,,,0.002959,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,5,False,Giữ mặc định,,,,,,,0.008666,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,5,False,Giữ mặc định,,,,,,,0.003166,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,5,False,Giữ mặc định,,,,,,,0.002375,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,5,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.011458,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q07,6,False,Giữ mặc định,,,,,,,0.010417000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY OR n_name@1 = FRANCE
+q07,6,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = FRANCE OR n_name@1 = GERMANY
+q07,6,False,Giữ mặc định,,,,,,,0.003834,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,6,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,6,False,Giữ mặc định,,,,,,,0.0020829999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q07,6,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,0.0,0.011125,join_filter_not_cost_effective,l_shipdate@10 >= 1995-01-01 AND l_shipdate@10 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,0,False,Giữ mặc định,,,,,,,0.013208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,0,False,Giữ mặc định,,,,,,,0.003042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,0,False,Giữ mặc định,,,,,,,0.002791,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,0,False,Giữ mặc định,,,,,,,0.002208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,0,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.5730829999999999,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,0,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.006333,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,0,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.005875,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,1,False,Giữ mặc định,,,,,,,0.010792,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,1,False,Giữ mặc định,,,,,,,0.002875,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,1,False,Giữ mặc định,,,,,,,0.00275,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,1,False,Giữ mặc định,,,,,,,0.0022919999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,1,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.544,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,1,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.0065,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,1,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.005958000000000001,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,2,False,Giữ mặc định,,,,,,,0.0195,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,2,False,Giữ mặc định,,,,,,,0.003042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,2,False,Giữ mặc định,,,,,,,0.002875,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,2,False,Giữ mặc định,,,,,,,0.0022500000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,2,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.622416,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,2,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.006833,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,2,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.005958000000000001,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,3,False,Giữ mặc định,,,,,,,0.013417,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,3,False,Giữ mặc định,,,,,,,0.00725,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,3,False,Giữ mặc định,,,,,,,0.0028339999999999997,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,3,False,Giữ mặc định,,,,,,,0.002166,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,3,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.588209,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,3,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.006042,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,3,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.005833,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,4,False,Giữ mặc định,,,,,,,0.011125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,4,False,Giữ mặc định,,,,,,,0.003083,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,4,False,Giữ mặc định,,,,,,,0.0027089999999999996,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,4,False,Giữ mặc định,,,,,,,0.0022919999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,4,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.6325000000000001,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,4,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.0065,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,4,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.0065,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,5,False,Giữ mặc định,,,,,,,0.012542,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,5,False,Giữ mặc định,,,,,,,0.007,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,5,False,Giữ mặc định,,,,,,,0.003334,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,5,False,Giữ mặc định,,,,,,,0.0027080000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,5,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.6605,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,5,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.007083,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,5,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.005875,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,6,False,Giữ mặc định,,,,,,,0.010042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,r_name@1 = AMERICA
+q08,6,False,Giữ mặc định,,,,,,,0.0029579999999999997,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,6,False,Giữ mặc định,,,,,,,0.0027080000000000003,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,6,False,Giữ mặc định,,,,,,,0.002167,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q08,6,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.5804579999999999,insufficient_estimated_saving,p_type@4 = ECONOMY ANODIZED STEEL
+q08,6,False,Thống kê hash join,,0.6666666666666667,40000.0,179998372.0,6000000.0,0.0,0.0065,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q08,6,False,Thống kê hash join,,8.77693721579834,1199989.0,45000000.0,13672070.0,0.0,0.005875,join_filter_not_cost_effective,o_orderdate@4 >= 1995-01-01 AND o_orderdate@4 <= 1996-12-31 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,0,False,Giữ mặc định,,,,,,,0.014541,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,0,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.006917,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,1,False,Giữ mặc định,,,,,,,0.01325,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,1,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.006833,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,2,False,Giữ mặc định,,,,,,,0.012,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,2,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.006459,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,3,False,Giữ mặc định,,,,,,,0.016458,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,3,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.006541,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,4,False,Giữ mặc định,,,,,,,0.015000000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,4,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.0067079999999999996,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,5,False,Giữ mặc định,,,,,,,0.0155,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,5,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.0067079999999999996,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q09,6,False,Giữ mặc định,,,,,,,0.017249999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q09,6,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.006542,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,0,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.21025,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,0,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.008042,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,0,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.004792,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q10,1,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.262542,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,1,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.007875,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,1,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.004667,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q10,2,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.295125,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,2,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.009415999999999999,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,2,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.005208,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q10,3,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.3084170000000002,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,3,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.008042,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,3,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.0050420000000000005,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q10,4,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.422292,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,4,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.012583,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,4,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.0051660000000000005,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q10,5,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.265042,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,5,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.008083,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,5,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.00475,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q10,6,False,Mẫu quét,3.90625,5.956354998256043,,,,,1.50825,insufficient_estimated_saving,o_orderdate@4 >= 1993-10-01 AND o_orderdate@4 < 1994-01-01
+q10,6,False,Thống kê hash join,,38.65337777777778,1739402.0,4500000.0,4500000.0,0.0,0.011875,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q10,6,False,Thống kê hash join,,2.899029521233342,1739402.0,179998372.0,59999458.0,0.0,0.004875,join_filter_not_cost_effective,l_returnflag@8 = R AND DynamicFilter [ empty ]
+q11,0,False,Giữ mặc định,,,,,,,0.011042,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,0,False,Giữ mặc định,,,,,,,0.004333,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,0,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.003167,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,0,False,Giữ mặc định,,,,,,,0.001708,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,0,False,Giữ mặc định,,,,,,,0.002209,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,0,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.0022500000000000003,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,1,False,Giữ mặc định,,,,,,,0.013,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,1,False,Giữ mặc định,,,,,,,0.004208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,1,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.003,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,1,False,Giữ mặc định,,,,,,,0.001666,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,1,False,Giữ mặc định,,,,,,,0.002125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,1,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002125,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,2,False,Giữ mặc định,,,,,,,0.013208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,2,False,Giữ mặc định,,,,,,,0.004125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,2,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.003459,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,2,False,Giữ mặc định,,,,,,,0.001792,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,2,False,Giữ mặc định,,,,,,,0.0020829999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,2,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002166,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,3,False,Giữ mặc định,,,,,,,0.010625,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,3,False,Giữ mặc định,,,,,,,0.0043749999999999995,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,3,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.003333,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,3,False,Giữ mặc định,,,,,,,0.001625,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,3,False,Giữ mặc định,,,,,,,0.002167,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,3,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002209,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,4,False,Giữ mặc định,,,,,,,0.010334,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,4,False,Giữ mặc định,,,,,,,0.008417,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,4,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.003167,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,4,False,Giữ mặc định,,,,,,,0.001625,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,4,False,Giữ mặc định,,,,,,,0.002333,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,4,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002084,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,5,False,Giữ mặc định,,,,,,,0.01025,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,5,False,Giữ mặc định,,,,,,,0.004084,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,5,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.003084,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,5,False,Giữ mặc định,,,,,,,0.001708,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,5,False,Giữ mặc định,,,,,,,0.0020829999999999998,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,5,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002208,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,6,False,Giữ mặc định,,,,,,,0.010125,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,6,False,Giữ mặc định,,,,,,,0.005208,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,6,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.004083,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q11,6,False,Giữ mặc định,,,,,,,0.00175,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = GERMANY
+q11,6,False,Giữ mặc định,,,,,,,0.002291,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,DynamicFilter [ empty ]
+q11,6,False,Thống kê hash join,,100.0,300000.0,24000000.0,300000.0,0.0,0.002334,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,0,False,Mẫu quét,0.0,0.7447247372061501,,,,,7.287958,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,0,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.009625,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,1,False,Mẫu quét,0.0,0.7447247372061501,,,,,7.364458,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,1,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.01325,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,2,False,Mẫu quét,0.0,0.7447247372061501,,,,,6.761208,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,2,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.007958000000000002,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,3,False,Mẫu quét,0.0,0.7447247372061501,,,,,7.454625,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,3,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.010458,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,4,False,Mẫu quét,0.0,0.7447247372061501,,,,,6.994875,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,4,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.008875000000000001,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,5,False,Mẫu quét,0.0,0.7447247372061501,,,,,7.772417,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,5,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.010166999999999999,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q12,6,False,Mẫu quét,0.0,0.7447247372061501,,,,,7.216625,insufficient_estimated_saving,(l_shipmode@14 = MAIL OR l_shipmode@14 = SHIP) AND l_receiptdate@12 > l_commitdate@11 AND l_shipdate@10 < l_commitdate@11 AND l_receiptdate@12 >= 1994-01-01 AND l_receiptdate@12 < 1995-01-01
+q12,6,False,Thống kê hash join,,79.99927777777778,35999675.0,45000000.0,45000000.0,0.0,0.011958,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,0,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,6.857083,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,0,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.008375,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,1,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,6.749125,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,1,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.009208000000000001,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,2,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,6.905417,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,2,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.011916000000000001,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,3,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,7.379417,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,3,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.010083,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,4,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,6.78225,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,4,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.011833,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,5,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,6.965375,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,5,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.012458,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q14,6,False,Mẫu quét,0.5859375,1.7084085256418555,,,,,6.757708,insufficient_estimated_saving,l_shipdate@10 >= 1995-09-01 AND l_shipdate@10 < 1995-10-01
+q14,6,False,Thống kê hash join,,36.81678333333333,2209007.0,6000000.0,6000000.0,0.0,0.009042000000000001,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q15,0,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.018667,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,0,False,Mẫu quét,5.6640625,8.01618955989993,,,,,6.999499999999999,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q15,1,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.015041,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,1,False,Mẫu quét,5.6640625,8.01618955989993,,,,,6.696,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q15,2,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.016125,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,2,False,Mẫu quét,5.6640625,8.01618955989993,,,,,7.251375,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q15,3,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.015000000000000001,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,3,False,Mẫu quét,5.6640625,8.01618955989993,,,,,7.283584,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q15,4,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.018917,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,4,False,Mẫu quét,5.6640625,8.01618955989993,,,,,7.236417,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q15,5,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.018917,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,5,False,Mẫu quét,5.6640625,8.01618955989993,,,,,6.650375,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q15,6,False,Thống kê hash join,,100.0,300000.0,179998372.0,300000.0,1.0,0.015375000000000002,join_filter_not_cost_effective,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01 AND DynamicFilter [ empty ]
+q15,6,False,Mẫu quét,5.6640625,8.01618955989993,,,,,6.6819999999999995,insufficient_estimated_saving,l_shipdate@10 >= 1996-01-01 AND l_shipdate@10 < 1996-04-01
+q16,0,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.014167,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q16,1,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.010375,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q16,2,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.014208,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q16,3,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.011083,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q16,4,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.011291,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q16,5,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.014375,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q16,6,False,Thống kê hash join,,20.0,1200000.0,24000000.0,6000000.0,0.0,0.011334,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,0,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.656416,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,0,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.010875,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,0,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.003375,estimated_join_filter_saving,DynamicFilter [ empty ]
+q17,1,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.691,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,1,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.006166,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,1,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.00325,estimated_join_filter_saving,DynamicFilter [ empty ]
+q17,2,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.7862499999999999,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,2,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.006166,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,2,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.00325,estimated_join_filter_saving,DynamicFilter [ empty ]
+q17,3,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.516625,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,3,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.006375,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,3,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.003375,estimated_join_filter_saving,DynamicFilter [ empty ]
+q17,4,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.644292,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,4,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.010584000000000001,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,4,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.003334,estimated_join_filter_saving,DynamicFilter [ empty ]
+q17,5,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.5761660000000001,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,5,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.006458,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,5,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.003166,estimated_join_filter_saving,DynamicFilter [ empty ]
+q17,6,False,Mẫu quét,0.390625,1.4129699113927923,,,,,0.617083,insufficient_estimated_saving,p_brand@3 = Brand#23 AND p_container@6 = MED BOX
+q17,6,False,Thống kê hash join,,0.1,6000.0,179998372.0,6000000.0,0.0,0.010499999999999999,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q17,6,True,Thống kê hash join,,2.999966666666667,179998.0,179998372.0,6000000.0,1.0,0.00325,estimated_join_filter_saving,DynamicFilter [ empty ]
+q19,0,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,1.0944170000000002,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,0,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.012791,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q19,1,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.7430829999999999,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,1,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.014457999999999999,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q19,2,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.779334,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,2,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.011959000000000001,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q19,3,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.671708,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,3,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.014708,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q19,4,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.708666,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,4,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.014334,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q19,5,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.8274159999999999,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,5,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.012583,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q19,6,False,Mẫu quét,0.1953125,1.0979557672432523,,,,,0.761459,insufficient_estimated_saving,"p_size@5 >= 1 AND (p_brand@3 = Brand#12 AND p_container@6 IN (SET) ([SM CASE, SM BOX, SM PACK, SM PKG]) AND p_size@5 <= 5 OR p_brand@3 = Brand#23 AND p_container@6 IN (SET) ([MED BAG, MED BOX, MED PKG, MED PACK]) AND p_size@5 <= 10 OR p_brand@3 = Brand#34 AND p_container@6 IN (SET) ([LG CASE, LG BOX, LG PACK, LG PKG]) AND p_size@5 <= 15)"
+q19,6,False,Thống kê hash join,,20.0,1200000.0,179998372.0,6000000.0,0.0,0.011458,join_filter_not_cost_effective,(l_shipmode@14 = AIR OR l_shipmode@14 = AIR REG) AND l_shipinstruct@13 = DELIVER IN PERSON AND (l_quantity@4 >= 1.00 AND l_quantity@4 <= 11.00 OR l_quantity@4 >= 10.00 AND l_quantity@4 <= 20.00 OR l_quantity@4 >= 20.00 AND l_quantity@4 <= 30.00) AND DynamicFilter [ empty ]
+q20,0,False,Giữ mặc định,,,,,,,0.010292,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,0,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.00575,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,0,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.003333,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,0,False,Giữ mặc định,,,,,,,0.005625000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,1,False,Giữ mặc định,,,,,,,0.014,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,1,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.005541,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,1,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.003166,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,1,False,Giữ mặc định,,,,,,,0.005582999999999999,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,2,False,Giữ mặc định,,,,,,,0.015542000000000002,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,2,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.005083000000000001,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,2,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.003208,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,2,False,Giữ mặc định,,,,,,,0.005666,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,3,False,Giữ mặc định,,,,,,,0.010417000000000001,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,3,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.0051660000000000005,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,3,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.003417,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,3,False,Giữ mặc định,,,,,,,0.005917,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,4,False,Giữ mặc định,,,,,,,0.010625,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,4,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.005208,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,4,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.00325,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,4,False,Giữ mặc định,,,,,,,0.00575,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,5,False,Giữ mặc định,,,,,,,0.01025,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,5,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.0054589999999999994,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,5,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.003125,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,5,False,Giữ mặc định,,,,,,,0.009583,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,6,False,Giữ mặc định,,,,,,,0.010875,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,n_name@1 = CANADA
+q20,6,False,Thống kê hash join,,20.0,5.0,300000.0,25.0,0.0,0.009125,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q20,6,False,Thống kê hash join,,10.0,600000.0,24000000.0,6000000.0,0.0,0.003208,join_filter_not_cost_effective,DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q20,6,False,Giữ mặc định,,,,,,,0.0054589999999999994,probe_unavailable: Error during planning: cached_small_scan_or_no_payload_to_skip,l_shipdate@10 >= 1994-01-01 AND l_shipdate@10 < 1995-01-01 AND DynamicFilter [ empty ] AND DynamicFilter [ empty ]
+q22,0,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.014834,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q22,1,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.015833,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q22,2,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.013666,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q22,3,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.011667,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q22,4,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.011625,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q22,5,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.011875,join_filter_not_cost_effective,DynamicFilter [ empty ]
+q22,6,False,Thống kê hash join,,20.000004444445434,900000.0,45000000.0,4499999.0,0.0,0.012,join_filter_not_cost_effective,DynamicFilter [ empty ]

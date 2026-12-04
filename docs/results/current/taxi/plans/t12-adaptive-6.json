@@ -1,0 +1,90 @@
+{
+  "engine": "datafusion",
+  "version": "56.0.0",
+  "strategy": "adaptive",
+  "threads": 4,
+  "memory_mib": 4096,
+  "registration_ms": 1.0273750000000001,
+  "planning_ms": 5.1444160000000005,
+  "execution_ms": 24.560624999999998,
+  "total_ms": 30.732416,
+  "columns": [
+    "trips",
+    "total_revenue",
+    "tips",
+    "tolls",
+    "extra_charges",
+    "taxes",
+    "improvement",
+    "congestion",
+    "cbd_fees",
+    "airport_fees",
+    "distance"
+  ],
+  "column_types": [
+    "Int64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64",
+    "Float64"
+  ],
+  "rows": [
+    [
+      "139069",
+      "3532620.5700000194",
+      "344560.59000000264",
+      "10977.55000000001",
+      "158964.22999999998",
+      "69500.5",
+      "138793.3",
+      "219002.5",
+      "81465.5",
+      "8804.25",
+      "3697234.9300000034"
+    ]
+  ],
+  "logical_plan": "Projection: count(Int64(1)) AS count(*) AS trips, sum(trips.total_amount) AS total_revenue, sum(trips.tip_amount) AS tips, sum(trips.tolls_amount) AS tolls, sum(trips.extra) AS extra_charges, sum(trips.mta_tax) AS taxes, sum(trips.improvement_surcharge) AS improvement, sum(trips.congestion_surcharge) AS congestion, sum(trips.cbd_congestion_fee) AS cbd_fees, sum(trips.Airport_fee) AS airport_fees, sum(trips.trip_distance) AS distance\n  Aggregate: groupBy=[[]], aggr=[[count(Int64(1)), sum(trips.total_amount), sum(trips.tip_amount), sum(trips.tolls_amount), sum(trips.extra), sum(trips.mta_tax), sum(trips.improvement_surcharge), sum(trips.congestion_surcharge), sum(trips.cbd_congestion_fee), sum(trips.Airport_fee), sum(trips.trip_distance)]]\n    Filter: trips.fare_amount BETWEEN Int64(10) AND Int64(20) AND trips.trip_distance > Int64(3)\n      TableScan: trips",
+  "physical_plan": "ProjectionExec: expr=[count(Int64(1))@0 as trips, sum(trips.total_amount)@1 as total_revenue, sum(trips.tip_amount)@2 as tips, sum(trips.tolls_amount)@3 as tolls, sum(trips.extra)@4 as extra_charges, sum(trips.mta_tax)@5 as taxes, sum(trips.improvement_surcharge)@6 as improvement, sum(trips.congestion_surcharge)@7 as congestion, sum(trips.cbd_congestion_fee)@8 as cbd_fees, sum(trips.Airport_fee)@9 as airport_fees, sum(trips.trip_distance)@10 as distance], metrics=[output_rows=1, elapsed_compute=1.12µs, output_bytes=88.0 B, output_batches=1, expr_0_eval_time=125ns, expr_10_eval_time=1ns, expr_1_eval_time=42ns, expr_2_eval_time=42ns, expr_3_eval_time=1ns, expr_4_eval_time=42ns, expr_5_eval_time=1ns, expr_6_eval_time=1ns, expr_7_eval_time=42ns, expr_8_eval_time=42ns, expr_9_eval_time=1ns]\n  AggregateExec: mode=Final, gby=[], aggr=[count(Int64(1)), sum(trips.total_amount), sum(trips.tip_amount), sum(trips.tolls_amount), sum(trips.extra), sum(trips.mta_tax), sum(trips.improvement_surcharge), sum(trips.congestion_surcharge), sum(trips.cbd_congestion_fee), sum(trips.Airport_fee), sum(trips.trip_distance)], metrics=[output_rows=1, elapsed_compute=29.29µs, output_bytes=88.0 B, output_batches=1, agg_expr_0_arguments_time=3.58µs, agg_expr_0_evaluate_time=42ns, agg_expr_0_merge_time=585ns, agg_expr_10_arguments_time=499ns, agg_expr_10_evaluate_time=83ns, agg_expr_10_merge_time=86ns, agg_expr_1_arguments_time=666ns, agg_expr_1_evaluate_time=292ns, agg_expr_1_merge_time=625ns, agg_expr_2_arguments_time=624ns, agg_expr_2_evaluate_time=42ns, agg_expr_2_merge_time=210ns, agg_expr_3_arguments_time=540ns, agg_expr_3_evaluate_time=84ns, agg_expr_3_merge_time=85ns, agg_expr_4_arguments_time=417ns, agg_expr_4_evaluate_time=84ns, agg_expr_4_merge_time=126ns, agg_expr_5_arguments_time=458ns, agg_expr_5_evaluate_time=83ns, agg_expr_5_merge_time=128ns, agg_expr_6_arguments_time=459ns, agg_expr_6_evaluate_time=83ns, agg_expr_6_merge_time=45ns, agg_expr_7_arguments_time=458ns, agg_expr_7_evaluate_time=83ns, agg_expr_7_merge_time=166ns, agg_expr_8_arguments_time=333ns, agg_expr_8_evaluate_time=83ns, agg_expr_8_merge_time=45ns, agg_expr_9_arguments_time=583ns, agg_expr_9_evaluate_time=83ns, agg_expr_9_merge_time=86ns, output_rows_skew=0%]\n    CoalescePartitionsExec, metrics=[output_rows=4, elapsed_compute=15.29µs, output_bytes=354.0 B, output_batches=4]\n      AggregateExec: mode=Partial, gby=[], aggr=[count(Int64(1)), sum(trips.total_amount), sum(trips.tip_amount), sum(trips.tolls_amount), sum(trips.extra), sum(trips.mta_tax), sum(trips.improvement_surcharge), sum(trips.congestion_surcharge), sum(trips.cbd_congestion_fee), sum(trips.Airport_fee), sum(trips.trip_distance)], metrics=[output_rows=4, elapsed_compute=460.00µs, output_bytes=354.0 B, output_batches=4, agg_expr_0_arguments_time=19.96µs, agg_expr_0_state_time=292ns, agg_expr_0_update_time=2.00µs, agg_expr_10_arguments_time=459ns, agg_expr_10_state_time=416ns, agg_expr_10_update_time=33.83µs, agg_expr_1_arguments_time=1.04µs, agg_expr_1_state_time=14.17µs, agg_expr_1_update_time=39.83µs, agg_expr_2_arguments_time=918ns, agg_expr_2_state_time=501ns, agg_expr_2_update_time=32.88µs, agg_expr_3_arguments_time=4.12µs, agg_expr_3_state_time=416ns, agg_expr_3_update_time=39.66µs, agg_expr_4_arguments_time=416ns, agg_expr_4_state_time=334ns, agg_expr_4_update_time=33.41µs, agg_expr_5_arguments_time=501ns, agg_expr_5_state_time=374ns, agg_expr_5_update_time=40.29µs, agg_expr_6_arguments_time=585ns, agg_expr_6_state_time=335ns, agg_expr_6_update_time=33.87µs, agg_expr_7_arguments_time=541ns, agg_expr_7_state_time=582ns, agg_expr_7_update_time=44.91µs, agg_expr_8_arguments_time=416ns, agg_expr_8_state_time=418ns, agg_expr_8_update_time=39.67µs, agg_expr_9_arguments_time=542ns, agg_expr_9_state_time=293ns, agg_expr_9_update_time=42.21µs, output_rows_skew=0%]\n        FilterExec: fare_amount@1 >= 10 AND fare_amount@1 <= 20 AND trip_distance@0 > 3, projection=[trip_distance@0, extra@2, mta_tax@3, tip_amount@4, tolls_amount@5, improvement_surcharge@6, total_amount@7, congestion_surcharge@8, Airport_fee@9, cbd_congestion_fee@10], metrics=[output_rows=139.1 K, elapsed_compute=10.41ms, output_bytes=17.5 MB, output_batches=7, selectivity=3.89% (139.1 K/3.58 M)]\n          DataSourceExec: file_groups={4 groups: [[<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:0..15085772], [<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:15085772..30171544], [<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:30171544..45257316], [<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:45257316..60343086]]}, projection=[trip_distance, fare_amount, extra, mta_tax, tip_amount, tolls_amount, improvement_surcharge, total_amount, congestion_surcharge, Airport_fee, cbd_congestion_fee], file_type=parquet, predicate=fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3, pruning_predicate=fare_amount_null_count@1 != row_count@2 AND fare_amount_max@0 >= 10 AND fare_amount_null_count@1 != row_count@2 AND fare_amount_min@3 <= 20 AND trip_distance_null_count@5 != row_count@2 AND trip_distance_max@4 > 3, required_guarantees=[], metrics=[output_rows=3.58 M, elapsed_compute=61.14ms, output_bytes=302.7 MB, output_batches=110, files_ranges_pruned_statistics=4 total → 4 matched, row_groups_pruned_statistics=4 total → 4 matched, page_index_pages_pruned=0 total → 0 matched, page_index_rows_pruned=0 total → 0 matched, limit_pruned_row_groups=0 total → 0 matched, batches_split=436, bytes_processed=57.5 MB, bytes_scanned=20.3 MB, file_open_errors=0, file_scan_errors=0, files_opened=4, files_processed=4, num_predicate_creation_errors=0, page_index_load_skipped=4, predicate_evaluation_errors=0, pushdown_rows_matched=0, pushdown_rows_pruned=0, row_groups_pruned_dynamic_filter=0, predicate_cache_inner_records=0, predicate_cache_records=0, bloom_filter_eval_time=716ns, metadata_load_time=139.30µs, page_index_eval_time=134ns, row_pushdown_eval_time=12ns, statistics_eval_time=305.42µs, time_elapsed_opening=1.55ms, time_elapsed_processing=62.90ms, time_elapsed_scanning_total=76.68ms, time_elapsed_scanning_until_data=25.43ms, output_rows_skew=10.92%, scan_efficiency_ratio=35.19% (21.24 M/60.34 M)]\n",
+  "decisions": [
+    {
+      "files": [
+        "<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet"
+      ],
+      "predicate": "fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3",
+      "decision": {
+        "pushdown": false,
+        "reason": "insufficient_estimated_saving",
+        "estimated_post_scan_ns": 27827275.385742188,
+        "estimated_pushdown_ns": 28359895.009462267,
+        "estimated_keep_fraction": 0.06650440969366953
+      },
+      "features": {
+        "rows": 3577543,
+        "parallelism": 4,
+        "filter_bytes": 57240688,
+        "payload_bytes": 257583096,
+        "sample_rows": 512,
+        "sample_matches": 23,
+        "transition_fraction": 0.09001956947162426,
+        "decode_ns_per_byte": 224.78828721374046,
+        "predicate_ns_per_row": 9.11328125,
+        "probe_ns": 2128791.0,
+        "residual_filter_required": false,
+        "metadata_keep_fraction": null,
+        "metadata_kind": null
+      },
+      "join_estimate": null,
+      "selection_ms": 2.153292
+    }
+  ],
+  "plan_only": false,
+  "process_wall_ms": 42.23541700048372,
+  "peak_worker_rss_mib": 108.5625,
+  "rss_scope": "engine_process"
+}

@@ -1,0 +1,78 @@
+Truy vấn,Lượt,Lọc trong bộ đọc,Căn cứ,Giữ lại trong mẫu (%),Giữ lại ước lượng (%),Dòng nhánh dựng (ước lượng),Dòng nhánh dò (ước lượng),Miền khóa dò (ước lượng),Tầng gom nhóm trước join,Chi phí lựa chọn (ms),Lý do,Điều kiện
+t02,0,True,temporal_interpolation,,0.26731356010493434,,,,,0.196333,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t02,1,True,temporal_interpolation,,0.26731356010493434,,,,,0.237167,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t02,2,True,temporal_interpolation,,0.26731356010493434,,,,,0.22975,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t02,3,True,temporal_interpolation,,0.26731356010493434,,,,,0.20637499999999998,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t02,4,True,temporal_interpolation,,0.26731356010493434,,,,,0.214083,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t02,5,True,temporal_interpolation,,0.26731356010493434,,,,,0.214584,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t02,6,True,temporal_interpolation,,0.26731356010493434,,,,,0.187916,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1739620800000000 AND tpep_pickup_datetime@1 < 1739624400000000
+t03,0,False,Giữ mặc định,,,,,,,0.175875,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t03,1,False,Giữ mặc định,,,,,,,0.17720799999999998,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t03,2,False,Giữ mặc định,,,,,,,0.16875,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t03,3,False,Giữ mặc định,,,,,,,0.172583,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t03,4,False,Giữ mặc định,,,,,,,0.193125,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t03,5,False,Giữ mặc định,,,,,,,0.188916,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t03,6,False,Giữ mặc định,,,,,,,0.15970900000000002,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 200
+t04,0,False,integer_domain_uniform,,0.37735849056603776,,,,,0.225542,insufficient_estimated_saving,PULocationID@7 = 132
+t04,1,False,integer_domain_uniform,,0.37735849056603776,,,,,0.199792,insufficient_estimated_saving,PULocationID@7 = 132
+t04,2,False,integer_domain_uniform,,0.37735849056603776,,,,,0.207875,insufficient_estimated_saving,PULocationID@7 = 132
+t04,3,False,integer_domain_uniform,,0.37735849056603776,,,,,0.214083,insufficient_estimated_saving,PULocationID@7 = 132
+t04,4,False,integer_domain_uniform,,0.37735849056603776,,,,,0.202375,insufficient_estimated_saving,PULocationID@7 = 132
+t04,5,False,integer_domain_uniform,,0.37735849056603776,,,,,0.22075,insufficient_estimated_saving,PULocationID@7 = 132
+t04,6,False,integer_domain_uniform,,0.37735849056603776,,,,,0.22024999999999997,insufficient_estimated_saving,PULocationID@7 = 132
+t05,0,False,Giữ mặc định,,,,,,,0.177791,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t05,1,False,Giữ mặc định,,,,,,,0.186125,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t05,2,False,Giữ mặc định,,,,,,,0.187875,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t05,3,False,Giữ mặc định,,,,,,,0.173292,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t05,4,False,Giữ mặc định,,,,,,,0.180125,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t05,5,False,Giữ mặc định,,,,,,,0.178292,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t05,6,False,Giữ mặc định,,,,,,,0.162709,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 > 0
+t06,0,False,Giữ mặc định,,,,,,,0.19512500000000002,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t06,1,False,Giữ mặc định,,,,,,,0.20333400000000001,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t06,2,False,Giữ mặc định,,,,,,,0.192042,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t06,3,False,Giữ mặc định,,,,,,,0.201833,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t06,4,False,Giữ mặc định,,,,,,,0.21175,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t06,5,False,Giữ mặc định,,,,,,,0.21825,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t06,6,False,Giữ mặc định,,,,,,,0.213875,probe_unavailable: Error during planning: probe_cannot_repay_optimistic_cost,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t07,0,True,null_count,,54.50836974826245,,,,,0.145916,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t07,1,True,null_count,,54.50836974826245,,,,,0.147458,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t07,2,True,null_count,,54.50836974826245,,,,,0.165375,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t07,3,True,null_count,,54.50836974826245,,,,,0.14725,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t07,4,True,null_count,,54.50836974826245,,,,,0.155333,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t07,5,True,null_count,,54.50836974826245,,,,,0.154166,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t07,6,True,null_count,,54.50836974826245,,,,,0.17241700000000001,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t08,0,True,temporal_interpolation,,27.68797978044818,,,,,0.229875,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t08,1,True,temporal_interpolation,,27.68797978044818,,,,,0.194,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t08,2,True,temporal_interpolation,,27.68797978044818,,,,,0.206875,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t08,3,True,temporal_interpolation,,27.68797978044818,,,,,0.20141599999999998,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t08,4,True,temporal_interpolation,,27.68797978044818,,,,,0.21087499999999998,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t08,5,True,temporal_interpolation,,27.68797978044818,,,,,0.212834,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t08,6,True,temporal_interpolation,,27.68797978044818,,,,,0.210959,estimated_saving_exceeds_margin,tpep_pickup_datetime@1 >= 1738972800000000 AND tpep_pickup_datetime@1 < 1739577600000000
+t09,0,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.113042,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t09,1,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.1477499999999998,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t09,2,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.1205,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t09,3,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.231792,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t09,4,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.209709,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t09,5,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.1233339999999998,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t09,6,True,Mẫu quét,0.0,0.7447247372061501,,,,,1.157125,estimated_saving_exceeds_margin,fare_amount@10 > 200
+t10,0,True,null_count,,54.50836974826245,,,,,0.209291,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t10,1,True,null_count,,54.50836974826245,,,,,0.193833,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t10,2,True,null_count,,54.50836974826245,,,,,0.1875,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t10,3,True,null_count,,54.50836974826245,,,,,0.191166,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t10,4,True,null_count,,54.50836974826245,,,,,0.185833,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t10,5,True,null_count,,54.50836974826245,,,,,0.19279200000000002,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t10,6,True,null_count,,54.50836974826245,,,,,0.167375,estimated_saving_exceeds_margin,passenger_count@3 IS NULL
+t11,0,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.154875,insufficient_estimated_saving,fare_amount@10 > 0
+t11,1,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.114166,insufficient_estimated_saving,fare_amount@10 > 0
+t11,2,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.078833,insufficient_estimated_saving,fare_amount@10 > 0
+t11,3,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.095791,insufficient_estimated_saving,fare_amount@10 > 0
+t11,4,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.169875,insufficient_estimated_saving,fare_amount@10 > 0
+t11,5,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.0948749999999998,insufficient_estimated_saving,fare_amount@10 > 0
+t11,6,False,Mẫu quét,98.828125,99.46185017443726,,,,,1.173417,insufficient_estimated_saving,fare_amount@10 > 0
+t12,0,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.217167,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t12,1,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.078833,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t12,2,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.093625,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t12,3,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.1313750000000002,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t12,4,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.161333,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t12,5,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.176625,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3
+t12,6,False,Mẫu quét,4.4921875,6.650440969366953,,,,,2.153292,insufficient_estimated_saving,fare_amount@10 >= 10 AND fare_amount@10 <= 20 AND trip_distance@4 > 3

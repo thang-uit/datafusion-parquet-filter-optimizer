@@ -1,0 +1,24 @@
+{
+  "tables": {
+    "trips": "trips"
+  },
+  "files": [
+    {
+      "table": "trips",
+      "path": "trips/yellow_tripdata_2025-02.parquet",
+      "bytes": 60343086,
+      "sha256": "037cba555a73663f3a51a2c27816e40e3feb364769942bdf122b9da31e377bd3",
+      "rows": 3577543,
+      "row_groups": 4
+    }
+  ],
+  "dataset": "nyc-yellow-taxi",
+  "months": [
+    "2025-02"
+  ],
+  "sources": [
+    "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-02.parquet"
+  ],
+  "source_page": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+  "layout": "original TLC Parquet files, unchanged"
+}

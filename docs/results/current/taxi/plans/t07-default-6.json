@@ -1,0 +1,32 @@
+{
+  "engine": "datafusion",
+  "version": "56.0.0",
+  "strategy": "default",
+  "threads": 4,
+  "memory_mib": 4096,
+  "registration_ms": 0.895625,
+  "planning_ms": 1.447584,
+  "execution_ms": 3.852,
+  "total_ms": 6.195209,
+  "columns": [
+    "trips",
+    "total_revenue"
+  ],
+  "column_types": [
+    "Int64",
+    "Float64"
+  ],
+  "rows": [
+    [
+      "806937",
+      "16633169.030000005"
+    ]
+  ],
+  "logical_plan": "Projection: count(Int64(1)) AS count(*) AS trips, sum(trips.total_amount) AS total_revenue\n  Aggregate: groupBy=[[]], aggr=[[count(Int64(1)), sum(trips.total_amount)]]\n    Filter: trips.passenger_count IS NULL\n      TableScan: trips",
+  "physical_plan": "ProjectionExec: expr=[count(Int64(1))@0 as trips, sum(trips.total_amount)@1 as total_revenue], metrics=[output_rows=1, elapsed_compute=333ns, output_bytes=16.0 B, output_batches=1, expr_0_eval_time=42ns, expr_1_eval_time=42ns]\n  AggregateExec: mode=Final, gby=[], aggr=[count(Int64(1)), sum(trips.total_amount)], metrics=[output_rows=1, elapsed_compute=6.21µs, output_bytes=16.0 B, output_batches=1, agg_expr_0_arguments_time=708ns, agg_expr_0_evaluate_time=42ns, agg_expr_0_merge_time=376ns, agg_expr_1_arguments_time=293ns, agg_expr_1_evaluate_time=209ns, agg_expr_1_merge_time=292ns, output_rows_skew=0%]\n    CoalescePartitionsExec, metrics=[output_rows=4, elapsed_compute=8.33µs, output_bytes=66.0 B, output_batches=4]\n      AggregateExec: mode=Partial, gby=[], aggr=[count(Int64(1)), sum(trips.total_amount)], metrics=[output_rows=4, elapsed_compute=245.13µs, output_bytes=66.0 B, output_batches=4, agg_expr_0_arguments_time=11.13µs, agg_expr_0_state_time=416ns, agg_expr_0_update_time=2.27µs, agg_expr_1_arguments_time=5.12µs, agg_expr_1_state_time=12.04µs, agg_expr_1_update_time=189.08µs, output_rows_skew=0%]\n        FilterExec: passenger_count@0 IS NULL, projection=[total_amount@1], metrics=[output_rows=806.9 K, elapsed_compute=110.64µs, output_bytes=6.2 MB, output_batches=99, selectivity=54.51% (806.9 K/1.48 M)]\n          DataSourceExec: file_groups={4 groups: [[<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:0..15085772], [<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:15085772..30171544], [<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:30171544..45257316], [<PROJECT>/data/taxi/2025-02/trips/yellow_tripdata_2025-02.parquet:45257316..60343086]]}, projection=[passenger_count, total_amount], file_type=parquet, predicate=passenger_count@3 IS NULL, pruning_predicate=passenger_count_null_count@0 > 0, required_guarantees=[], metrics=[output_rows=1.48 M, elapsed_compute=4.21ms, output_bytes=22.7 MB, output_batches=181, files_ranges_pruned_statistics=4 total → 4 matched, row_groups_pruned_statistics=4 total → 2 matched, page_index_pages_pruned=0 total → 0 matched, page_index_rows_pruned=0 total → 0 matched, limit_pruned_row_groups=0 total → 0 matched, batches_split=0, bytes_processed=57.5 MB, bytes_scanned=2.5 MB, file_open_errors=0, file_scan_errors=0, files_opened=4, files_processed=4, num_predicate_creation_errors=0, page_index_load_skipped=2, predicate_evaluation_errors=0, pushdown_rows_matched=0, pushdown_rows_pruned=0, row_groups_pruned_dynamic_filter=0, predicate_cache_inner_records=0, predicate_cache_records=0, bloom_filter_eval_time=299ns, metadata_load_time=111.47µs, page_index_eval_time=91ns, row_pushdown_eval_time=10ns, statistics_eval_time=40.34µs, time_elapsed_opening=645.12µs, time_elapsed_processing=4.92ms, time_elapsed_scanning_total=5.05ms, time_elapsed_scanning_until_data=2.52ms, output_rows_skew=76.53%, scan_efficiency_ratio=4.42% (2.67 M/60.34 M)]\n",
+  "decisions": [],
+  "plan_only": false,
+  "process_wall_ms": 14.39566700719297,
+  "peak_worker_rss_mib": 0.03125,
+  "rss_scope": "engine_process"
+}
