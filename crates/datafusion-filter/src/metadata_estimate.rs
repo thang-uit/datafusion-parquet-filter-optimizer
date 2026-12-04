@@ -19,6 +19,10 @@ use std::sync::Arc;
 
 pub enum MetadataPredicate {
     Null(usize),
+    IntegerEq {
+        column: usize,
+        value: f64,
+    },
     TimeRange {
         column: usize,
         lower: f64,
@@ -44,6 +48,19 @@ impl MetadataPredicate {
         if let Some(null) = expr.downcast_ref::<IsNullExpr>() {
             let col = null.arg().downcast_ref::<Column>()?;
             return Some(Self::Null(schema.index_of(col.name()).ok()?));
+        }
+        if let Some(binary) = expr.downcast_ref::<BinaryExpr>()
+            && binary.op() == &Operator::Eq
+            && let Some(col) = binary.left().downcast_ref::<Column>()
+            && let Some(lit) = binary.right().downcast_ref::<Literal>()
+        {
+            let column = schema.index_of(col.name()).ok()?;
+            if schema.field(column).data_type().is_integer() {
+                return Some(Self::IntegerEq {
+                    column,
+                    value: number(lit.value())?,
+                });
+            }
         }
         let mut column = None;
         let (mut lower, mut upper) = (f64::NEG_INFINITY, f64::INFINITY);
@@ -77,6 +94,14 @@ impl MetadataPredicate {
     pub fn matches(&self, group: &RowGroupMetaData) -> Option<f64> {
         match *self {
             Self::Null(i) => Some(group.column(i).statistics()?.null_count_opt()? as f64),
+            Self::IntegerEq { column, value } => {
+                let (min, max) = numeric_range(group, column)?;
+                Some(if value < min || value > max {
+                    0.0
+                } else {
+                    group.num_rows() as f64 / (max - min + 1.0).max(1.0)
+                })
+            }
             Self::TimeRange {
                 column,
                 lower,
@@ -101,7 +126,61 @@ impl MetadataPredicate {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::Null(_) => "null_count",
+            Self::IntegerEq { .. } => "integer_domain_uniform",
             Self::TimeRange { .. } => "temporal_interpolation",
         }
+    }
+
+    pub fn temporal_range(&self, group: &RowGroupMetaData) -> Option<(f64, f64)> {
+        if let Self::TimeRange { column, .. } = self {
+            numeric_range(group, *column)
+        } else {
+            None
+        }
+    }
+}
+
+fn numeric_range(group: &RowGroupMetaData, column: usize) -> Option<(f64, f64)> {
+    match group.column(column).statistics()? {
+        Statistics::Int64(s) => Some((*s.min_opt()? as f64, *s.max_opt()? as f64)),
+        Statistics::Int32(s) => Some((*s.min_opt()? as f64, *s.max_opt()? as f64)),
+        _ => None,
+    }
+}
+
+/// Identical full-domain ranges in every group provide no evidence of temporal
+/// locality. Narrower group ranges support interpolation as a cost heuristic,
+/// but cannot prove the order of individual records inside those groups.
+pub fn temporal_locality(ranges: &[(f64, f64)]) -> bool {
+    if ranges.len() < 2 {
+        return false;
+    }
+    let min = ranges.iter().map(|r| r.0).fold(f64::INFINITY, f64::min);
+    let max = ranges.iter().map(|r| r.1).fold(f64::NEG_INFINITY, f64::max);
+    if max <= min {
+        return false;
+    }
+    let mut widths: Vec<f64> = ranges.iter().map(|r| (r.1 - r.0) / (max - min)).collect();
+    widths.sort_by(f64::total_cmp);
+    widths[widths.len() / 2] < 0.75
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn overlapping_full_domain_groups_do_not_imply_clustering() {
+        assert!(!temporal_locality(&[
+            (0.0, 100.0),
+            (0.0, 100.0),
+            (0.0, 100.0)
+        ]));
+        assert!(!temporal_locality(&[(0.0, 100.0)]));
+        assert!(temporal_locality(&[
+            (0.0, 10.0),
+            (9.0, 20.0),
+            (0.0, 30.0),
+            (15.0, 30.0)
+        ]));
     }
 }

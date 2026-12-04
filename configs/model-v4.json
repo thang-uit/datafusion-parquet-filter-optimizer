@@ -12,6 +12,6 @@
   "materialization_block_rows": 1024,
   "selection_run_ns": 8.0,
   "target_batch_bytes": 4194304,
-  "maximum_batch_rows": 65536,
+  "maximum_batch_rows": 32768,
   "probe_ns_per_compressed_byte": 1.0
 }

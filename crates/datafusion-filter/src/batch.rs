@@ -5,7 +5,11 @@ use datafusion::{
         Result,
         tree_node::{Transformed, TreeNode},
     },
-    physical_plan::ExecutionPlan,
+    physical_plan::{
+        ExecutionPlan,
+        filter::FilterExec,
+        statistics::{StatisticsArgs, StatisticsContext},
+    },
 };
 use datafusion_datasource::source::DataSourceExec;
 use datafusion_datasource_parquet::source::ParquetSource;
@@ -19,8 +23,35 @@ pub fn resize_batches(
     if params.target_batch_bytes == 0 {
         return Ok(plan);
     }
+    let statistics = StatisticsContext::new();
+    let args = StatisticsArgs::new();
     Ok(plan
         .transform_up(|node| {
+            if let Some(filter) = node.downcast_ref::<FilterExec>() {
+                let width = filter
+                    .schema()
+                    .fields()
+                    .iter()
+                    .map(|f| f.data_type().primitive_width().unwrap_or(32))
+                    .sum();
+                let mut rows = batch_rows(width, params).expect("enabled batch budget");
+                if let Ok(stats) = statistics.compute_arc(&node, &args)
+                    && let Some(&expected) = stats.num_rows.get_value()
+                {
+                    // Do not wait for a large batch when a selective filter is
+                    // only expected to emit a small result. Estimates affect
+                    // buffering only, never which records are returned.
+                    rows = rows.min(
+                        expected
+                            .max(8192)
+                            .checked_next_power_of_two()
+                            .unwrap_or(usize::MAX),
+                    );
+                }
+                return Ok(Transformed::yes(
+                    Arc::new(filter.with_batch_size(rows)?) as Arc<dyn ExecutionPlan>
+                ));
+            }
             let Some(scan) = node.downcast_ref::<DataSourceExec>() else {
                 return Ok(Transformed::no(node));
             };

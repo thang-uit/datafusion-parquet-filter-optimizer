@@ -157,8 +157,10 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                 // other runtime filters. Match their identities individually,
                 // rather than rejecting the whole scan because the root is AND.
                 let mut dynamic_ids = BTreeSet::new();
+                let mut has_dynamic = false;
                 predicate.apply(|expr| {
                     if let Some(dynamic) = expr.downcast_ref::<DynamicFilterPhysicalExpr>() {
+                        has_dynamic = true;
                         if let Some(id) = dynamic.expression_id() {
                             dynamic_ids.insert(id);
                         }
@@ -166,7 +168,6 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                     }
                     Ok(TreeNodeRecursion::Continue)
                 })?;
-                let has_dynamic = !dynamic_ids.is_empty();
                 let join_estimate = dynamic_ids
                     .iter()
                     .filter_map(|id| join_estimates.get(&(*id, scan_identity(&node))))

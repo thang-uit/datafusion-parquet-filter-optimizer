@@ -1,7 +1,7 @@
 //! Bounded local Parquet probing. Samples are observations, never a correctness
 //! shortcut: every input row is still handled by the final execution plan.
 
-use crate::metadata_estimate::MetadataPredicate;
+use crate::metadata_estimate::{MetadataPredicate, temporal_locality};
 use datafusion::physical_plan::metrics::ExecutionPlanMetricsSet;
 use datafusion::{
     arrow::{
@@ -81,6 +81,7 @@ pub fn probe(
     let mut metadata = Vec::new();
     let mut metadata_matches = Some(0.0);
     let mut metadata_kind = None;
+    let mut temporal_ranges = Vec::new();
     for (file_id, path) in files.iter().enumerate() {
         let reader = ParquetRecordBatchReaderBuilder::try_new(File::open(path)?)?;
         // Reject schema adaptation and nested/virtual columns in this first
@@ -129,6 +130,12 @@ pub fn probe(
                 continue;
             }
             rows += group.num_rows() as u64;
+            if let Some(range) = metadata_predicate
+                .as_ref()
+                .and_then(|p| p.temporal_range(group))
+            {
+                temporal_ranges.push(range);
+            }
             metadata_matches = metadata_matches
                 .zip(metadata_predicate.as_ref().and_then(|p| p.matches(group)))
                 .map(|(sum, matched)| sum + matched);
@@ -173,7 +180,13 @@ pub fn probe(
     // payload saving is below selection management + the sampling budget floor.
     // This screen uses metadata already loaded above, never executes both plans.
     let parallelism = scan_partitions.min(groups.len()).max(1);
+    if metadata_kind.as_deref() == Some("temporal_interpolation")
+        && !temporal_locality(&temporal_ranges)
+    {
+        metadata_matches = None;
+    }
     if let Some(matches) = metadata_matches {
+        let keep = matches / rows.max(1) as f64;
         return Ok(ScanFeatures {
             rows,
             parallelism,
@@ -181,12 +194,16 @@ pub fn probe(
             payload_bytes,
             sample_rows: 0,
             sample_matches: 0,
-            transition_fraction: 0.0,
+            transition_fraction: if metadata_kind.as_deref() == Some("integer_domain_uniform") {
+                2.0 * keep * (1.0 - keep)
+            } else {
+                0.0
+            },
             decode_ns_per_byte: parameters.decode_ns_per_byte,
             predicate_ns_per_row: 1.0,
             probe_ns: started.elapsed().as_nanos() as f64,
             residual_filter_required: true,
-            metadata_keep_fraction: Some(matches / rows.max(1) as f64),
+            metadata_keep_fraction: Some(keep),
             metadata_kind,
         });
     }

@@ -55,6 +55,10 @@ fn parallel_windows_preserve_serial_observations() {
     let parameters = CostParameters {
         minimum_rows: 0,
         minimum_probe_ns: 0.0,
+        // Force entry into the sampler regardless of cold filesystem timing.
+        // This fixture verifies identical masks, not the payoff predictor.
+        decode_ns_per_byte: 1000.0,
+        probe_ns_per_compressed_byte: 0.0,
         ..Default::default()
     };
     let serial = probe(
