@@ -20,6 +20,9 @@ gọi các hàm này, không chứa bản sao thuật toán.
 ## Mô hình ban đầu
 
 Đọc metadata để ước lượng byte chưa nén của các cột lọc và cột đầu ra còn lại.
+Với kiểu nguyên thủy, chi phí dùng `max(byte Parquet chưa nén, số dòng × độ rộng
+kiểu Arrow)`. Parquet chưa nén vẫn có dictionary/RLE nên chưa phải kích thước
+mảng Arrow. Đại lượng này là proxy công việc CPU, không phải byte đọc đĩa.
 Lấy tối đa 3 cửa sổ ở các row group cách nhau, 2048 dòng/cửa sổ. Ngân sách mặc
 định giới hạn 64 tệp và 32 MiB tổng dung lượng column chunk nén của nhóm mẫu.
 Giới hạn số dòng không có nghĩa lượng IO đúng bằng số dòng đó: có thể phải đọc
@@ -31,6 +34,13 @@ Mẫu là cửa sổ liên tiếp nên không có đảm bảo IID hoặc đại
 
 Chi phí dự đoán gồm giải mã cột lọc, giải mã payload, đánh giá điều kiện, quản lý
 selection và chi phí probe. Mô hình có penalty cho các dòng còn lại rải rác.
+Mặt nạ mẫu được xấp xỉ bằng mô hình chuyển trạng thái bậc một: tỷ lệ giữ lại và
+xác suất từ dòng bị loại sang dòng được giữ. Từ đó dự báo xác suất một block
+công việc chứa ít nhất một dòng cần lấy. Điều này phân biệt đoạn khớp ngắn với
+đoạn dài tốt hơn penalty tuyến tính theo số lần đổi trạng thái. Block 1024 dòng
+là tham số của mô hình, không phải khẳng định kích thước trang Parquet thực tế.
+Mẫu liên tiếp và xấp xỉ Markov vẫn có thể sai, cần công bố cả regression.
+
 Các hệ số mặc định là giả định nghiên cứu, phải hiệu chỉnh trên tập train và
 đánh giá trên tập holdout. Không coi các thời gian dự đoán là profiler chính xác.
 
@@ -39,6 +49,12 @@ thể lệch. Tốc độ dùng trong dự báo được chặn bởi hệ số 
 `decode_ns_per_byte`. Trước khi lấy mẫu, metadata phải cho thấy lợi ích tốt nhất
 có thể bù chi phí selection và ngưỡng probe. Cần kiểm tra riêng sai số mô hình,
 không chỉ số query thắng.
+
+Chi phí xử lý theo dòng được chia theo số phân vùng quét có thể hoạt động,
+nhưng thời gian wall của pha lấy mẫu được cộng riêng vì nó nằm trước thực thi.
+Các cửa sổ mẫu được đọc bằng scoped worker, tối đa ba worker và không vượt số
+phân vùng quét. Không giảm số cửa sổ để tạo speedup. Ngân sách IO là tổng của
+các cửa sổ, không phải ngân sách riêng cho từng worker.
 
 ## Bộ lọc động từ hash join
 
@@ -63,7 +79,7 @@ lọc. Khi bộ lọc động được đẩy qua GROUP BY theo khóa nối, l�
 tránh cả công việc gom nhóm. Lọc tĩnh SQL vốn đã có FilterExec trước aggregate
 không có khoản tiết kiệm này. Đây là hai trường hợp chi phí khác nhau.
 
-Chỉ tính pha Partial/Single trên dòng đầu vào, không tính lại pha Final trên
+Chỉ hỗ trợ một tầng grouped aggregate. Chỉ tính pha Partial/Single trên dòng đầu vào, không tính lại pha Final trên
 toàn bộ dòng thô. Số dòng dùng để tính chi phí lấy từ scan, không lấy số dòng
 đã giảm sau aggregate. Đường đi qua một join khác chưa được mô hình hóa, nên
 giữ mặc định. Các ước lượng vẫn phụ thuộc dữ liệu, kiểu cột và độ chính xác thống kê.

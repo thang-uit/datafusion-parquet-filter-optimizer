@@ -7,10 +7,15 @@
 use serde::{Deserialize, Serialize};
 pub mod dynamic;
 
-/// Actual measurements from a bounded probe and projected Parquet metadata.
+/// Probe observations plus CPU-work estimates from metadata and Arrow widths.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanFeatures {
     pub rows: u64,
+    /// Independent scan partitions, bounded by the eligible row-group count.
+    #[serde(default = "one_partition")]
+    pub parallelism: usize,
+    /// Work-byte proxy: max(encoded uncompressed bytes, primitive Arrow bytes).
+    /// These values must not be interpreted as actual disk bytes read.
     pub filter_bytes: u64,
     pub payload_bytes: u64,
     pub sample_rows: u64,
@@ -24,6 +29,10 @@ pub struct ScanFeatures {
     pub probe_ns: f64,
 }
 
+fn one_partition() -> usize {
+    1
+}
+
 /// These parameters are research assumptions, not claims about optimal settings.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -32,6 +41,9 @@ pub struct CostParameters {
     pub selection_ns_per_row: f64,
     /// Discount for scattered survivors: selective decoding is not free.
     pub fragmentation_penalty: f64,
+    /// Proxy materialization block size, not the physical Parquet page size.
+    /// Controls the mask-run occupancy estimate; calibrate on development data.
+    pub materialization_block_rows: usize,
     /// Require a margin before deviating from the original false configuration.
     pub minimum_gain_fraction: f64,
     /// Protect short scans from probe overhead and timing noise.
@@ -47,7 +59,8 @@ pub struct CostParameters {
     pub dynamic_filter_ns_per_row: f64,
     /// Require sparse predicted key coverage as well as a positive cost margin.
     pub maximum_dynamic_keep_fraction: f64,
-    /// Minimum sampling overhead assumed by the pre-probe payoff screen.
+    /// Conservative probe budget required by the pre-probe payoff screen.
+    /// The measured probe wall time replaces it in the final decision.
     pub minimum_probe_ns: f64,
 }
 
@@ -56,6 +69,7 @@ impl Default for CostParameters {
         Self {
             selection_ns_per_row: 1.0,
             fragmentation_penalty: 0.85,
+            materialization_block_rows: 1024,
             minimum_gain_fraction: 0.10,
             minimum_rows: 250_000,
             decode_ns_per_byte: 0.25,
@@ -63,7 +77,7 @@ impl Default for CostParameters {
             group_aggregate_ns_per_row: 24.0,
             dynamic_filter_ns_per_row: 8.0,
             maximum_dynamic_keep_fraction: 0.10,
-            minimum_probe_ns: 1_000_000.0,
+            minimum_probe_ns: 2_500_000.0,
         }
     }
 }
@@ -119,7 +133,11 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
     ]
     .iter()
     .all(|v| v.is_finite() && *v >= 0.0);
-    if !valid || features.sample_matches > features.sample_rows {
+    if !valid
+        || features.sample_matches > features.sample_rows
+        || features.parallelism == 0
+        || params.materialization_block_rows == 0
+    {
         return Decision::fallback("invalid_features");
     }
     if features.rows < params.minimum_rows {
@@ -129,14 +147,17 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
         return Decision::fallback("no_payload_to_skip_or_no_sample");
     }
     let keep = keep_upper_bound(features.sample_matches, features.sample_rows);
-    // The maximum transition rate for a rare class is ~2p. Normalizing by this
-    // quantity distinguishes clustered matches from scattered matches.
+    // A first-order mask model estimates whether a decoder work block contains
+    // at least one retained row. A linear transition penalty is misleading:
+    // runs of 3-4 rows still touch almost every block at moderate selectivity.
+    // This is a calibrated work-block proxy, not a claim about Parquet page IO.
     let p = features.sample_matches as f64 / features.sample_rows as f64;
-    let max_transitions = (2.0 * p.min(1.0 - p)).max(1.0 / features.sample_rows as f64);
-    let fragmentation = (features.transition_fraction / max_transitions).clamp(0.0, 1.0);
-    let decoded_payload = (keep
-        + params.fragmentation_penalty.clamp(0.0, 1.0) * fragmentation * (1.0 - keep))
-        .clamp(0.0, 1.0);
+    let arrival =
+        (features.transition_fraction / (2.0 * (1.0 - p)).max(f64::EPSILON)).clamp(0.0, 1.0);
+    let untouched = (1.0 - keep)
+        * (1.0 - arrival).powf(params.materialization_block_rows.saturating_sub(1) as f64);
+    let occupied = (1.0 - untouched).clamp(keep, 1.0);
+    let decoded_payload = keep + params.fragmentation_penalty.clamp(0.0, 1.0) * (occupied - keep);
     let rows = features.rows as f64;
     // Small probes include fixed IO/setup costs. Use a conservative calibrated
     // rate rather than extrapolating those fixed costs over the whole file.
@@ -144,12 +165,18 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
     let filter_decode = features.filter_bytes as f64 * rate;
     let payload_decode = features.payload_bytes as f64 * rate;
     let filter_eval = rows * features.predicate_ns_per_row;
-    let post_scan = filter_decode + payload_decode + filter_eval;
-    let pushdown = filter_decode
+    let workers = features.parallelism as f64;
+    let post_scan = (filter_decode + payload_decode + filter_eval) / workers;
+    // Probe wall time is paid during planning, before execution can begin.
+    // Decoder/evaluator coefficients
+    // describe per-row work, so divide that work by reader concurrency BEFORE
+    // adding the serial probe wall time. Mixing these units overvalues probing.
+    let pushdown = (filter_decode
         + payload_decode * decoded_payload
         + filter_eval
         + filter_eval * keep
-        + rows * params.selection_ns_per_row
+        + rows * params.selection_ns_per_row)
+        / workers
         + features.probe_ns;
     let push = pushdown < post_scan * (1.0 - params.minimum_gain_fraction.clamp(0.0, 1.0));
     Decision {
@@ -173,6 +200,7 @@ mod tests {
     fn wide_selective() -> ScanFeatures {
         ScanFeatures {
             rows: 5_000_000,
+            parallelism: 1,
             filter_bytes: 40_000_000,
             payload_bytes: 800_000_000,
             sample_rows: 8192,
@@ -226,5 +254,29 @@ mod tests {
         let a = choose(&clustered, &CostParameters::default());
         let b = choose(&wide_selective(), &CostParameters::default());
         assert!(a.estimated_pushdown_ns <= b.estimated_pushdown_ns);
+    }
+
+    #[test]
+    fn serial_probe_can_outweigh_a_parallel_scan_saving() {
+        let mut f = wide_selective();
+        assert!(choose(&f, &CostParameters::default()).pushdown);
+        f.parallelism = 16;
+        assert!(!choose(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn short_runs_can_still_touch_nearly_every_decoder_block() {
+        let mut short_runs = wide_selective();
+        short_runs.sample_rows = 10_000;
+        short_runs.sample_matches = 1000;
+        // Average retained run length ~4: far shorter than the model block.
+        short_runs.transition_fraction = 0.05;
+        let mut long_runs = short_runs.clone();
+        long_runs.transition_fraction = 0.0001;
+        let parameters = CostParameters::default();
+        assert!(
+            choose(&long_runs, &parameters).estimated_pushdown_ns
+                < choose(&short_runs, &parameters).estimated_pushdown_ns
+        );
     }
 }

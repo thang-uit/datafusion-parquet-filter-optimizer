@@ -137,7 +137,8 @@ def plot_timings(folder: Path, title: str, strategies=None):
     visible = stats[stats.strategy.isin(strategies)]["median_ms"]
     logarithmic = chart_prefix == "timings-engines" and visible.max() / visible.min() > 50
     queries = sorted(stats[stats.strategy.isin(strategies)]["query"].unique())
-    chunks = [queries[i : i + 11] for i in range(0, len(queries), 11)]
+    # Balance panels: 12 queries should appear as 6+6, not an 11+1 layout.
+    chunks = [list(chunk) for chunk in np.array_split(queries, max(1, (len(queries) + 10) // 11))]
     figure, axes = plt.subplots(len(chunks), 1, figsize=(15, 4.6 * len(chunks)), squeeze=False)
     for axis, chunk in zip(axes[:, 0], chunks, strict=True):
         x = np.arange(len(chunk))
@@ -304,7 +305,7 @@ def comparison(folder: Path) -> pd.DataFrame:
     table.columns = ["DataFusion gốc (ms)", "Bộ lựa chọn (ms)"]
     table["Tỷ số tốc độ (×)"] = table.iloc[:, 0] / table.iloc[:, 1]
     table["Thay đổi thời gian (%)"] = 100 * (table.iloc[:, 1] / table.iloc[:, 0] - 1)
-    table["Chi phí lựa chọn (ms)"] = stats[stats.strategy.eq("adaptive")].set_index("query")[
+    table["Chi phí đo tại scan (ms)"] = stats[stats.strategy.eq("adaptive")].set_index("query")[
         "selection_ms"
     ]
     display(

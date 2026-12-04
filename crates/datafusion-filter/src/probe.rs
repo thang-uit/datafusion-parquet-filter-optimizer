@@ -52,6 +52,7 @@ pub fn probe(
     projected: &[usize],
     budget: &ProbeBudget,
     parameters: &CostParameters,
+    scan_partitions: usize,
 ) -> Result<ScanFeatures> {
     let started = Instant::now();
     if files.is_empty()
@@ -120,7 +121,20 @@ pub fn probe(
             }
             rows += group.num_rows() as u64;
             for &column in &required {
-                let size = group.column(column).uncompressed_size().max(0) as u64;
+                let encoded = group.column(column).uncompressed_size().max(0) as u64;
+                // Parquet's uncompressed_size is still ENCODED data. A column
+                // of repeated numbers can occupy a tiny RLE/dictionary stream
+                // but materialize a full primitive Arrow array. Using encoded
+                // bytes alone severely understates its decoding/materialization
+                // work. This proxy is not an IO-byte prediction.
+                let materialized = schema
+                    .field(column)
+                    .data_type()
+                    .primitive_width()
+                    .map_or(0, |width| {
+                        (group.num_rows() as u64).saturating_mul(width as u64)
+                    });
+                let size = encoded.max(materialized);
                 if filter_indices.contains(&column) {
                     filter_bytes += size;
                 } else {
@@ -146,9 +160,16 @@ pub fn probe(
     // Even a perfect selection cannot repay a probe if the largest possible
     // payload saving is below selection management + the sampling budget floor.
     // This screen uses metadata already loaded above, never executes both plans.
-    let optimistic_saving = payload_bytes as f64 * parameters.decode_ns_per_byte
-        - rows as f64 * parameters.selection_ns_per_row;
-    if optimistic_saving <= parameters.minimum_probe_ns {
+    let parallelism = scan_partitions.min(groups.len()).max(1);
+    let workers = parallelism as f64;
+    let optimistic_saving = (payload_bytes as f64 * parameters.decode_ns_per_byte
+        - rows as f64 * parameters.selection_ns_per_row)
+        / workers;
+    let baseline_floor =
+        (filter_bytes + payload_bytes) as f64 * parameters.decode_ns_per_byte / workers;
+    if optimistic_saving - parameters.minimum_probe_ns
+        <= baseline_floor * parameters.minimum_gain_fraction.clamp(0.0, 1.0)
+    {
         return Err(DataFusionError::Plan(
             "probe_cannot_repay_optimistic_cost".into(),
         ));
@@ -177,14 +198,23 @@ pub fn probe(
             "compressed_probe_budget_exceeded".into(),
         ));
     }
-    let mut sample_rows = 0_u64;
-    let mut matches = 0_u64;
-    let mut transitions = 0_u64;
-    let mut adjacent_pairs = 0_u64;
-    let mut decoded_bytes = 0_usize;
-    let mut decode_ns = 0_u128;
-    let mut eval_ns = 0_u128;
-    for (window, &(file_id, group_id, group_rows, _)) in selected.iter().enumerate() {
+    // Sample disjoint windows concurrently, within the scan's worker budget.
+    // Readers/arrays are local to each worker. Only immutable metadata and the
+    // side-effect-free expression are shared. Scope joins every worker on error.
+    #[derive(Default)]
+    struct Observation {
+        sample_rows: u64,
+        matches: u64,
+        transitions: u64,
+        adjacent_pairs: u64,
+        decoded_bytes: usize,
+        decode_ns: u128,
+        eval_ns: u128,
+    }
+    let observe = |window: usize,
+                   (file_id, group_id, group_rows, _): (usize, usize, usize, u64)|
+     -> Result<Observation> {
+        let mut observed = Observation::default();
         let (meta, required) = &metadata[file_id];
         let options =
             ArrowReaderMetadata::try_new(Arc::clone(meta), ArrowReaderOptions::default())?;
@@ -207,8 +237,8 @@ pub fn probe(
             .build()?;
         for batch in &mut reader {
             let batch = batch?;
-            decode_ns += t.elapsed().as_nanos();
-            decoded_bytes += batch.get_array_memory_size();
+            observed.decode_ns += t.elapsed().as_nanos();
+            observed.decoded_bytes += batch.get_array_memory_size();
             let expr = reassign_expr_columns(Arc::clone(&predicate), batch.schema().as_ref())?;
             let eval = Instant::now();
             let array = expr.evaluate(&batch)?.into_array(batch.num_rows())?;
@@ -216,31 +246,79 @@ pub fn probe(
                 .as_any()
                 .downcast_ref::<BooleanArray>()
                 .ok_or_else(|| DataFusionError::Plan("predicate_is_not_boolean".into()))?;
-            eval_ns += eval.elapsed().as_nanos();
+            observed.eval_ns += eval.elapsed().as_nanos();
             let mut previous = None;
             for i in 0..boolean.len() {
                 // SQL WHERE retains TRUE only: NULL is not a match.
                 let keep = boolean.is_valid(i) && boolean.value(i);
-                matches += u64::from(keep);
+                observed.matches += u64::from(keep);
                 if let Some(last) = previous {
-                    adjacent_pairs += 1;
-                    transitions += u64::from(last != keep);
+                    observed.adjacent_pairs += 1;
+                    observed.transitions += u64::from(last != keep);
                 }
                 previous = Some(keep);
             }
-            sample_rows += batch.num_rows() as u64;
+            observed.sample_rows += batch.num_rows() as u64;
             t = Instant::now();
         }
-    }
+        Ok(observed)
+    };
+    let workers = parallelism.min(count);
+    let observations =
+        if workers == 1 {
+            selected
+                .iter()
+                .enumerate()
+                .map(|(i, &group)| observe(i, group))
+                .collect::<Result<Vec<_>>>()?
+        } else {
+            std::thread::scope(|scope| -> Result<Vec<Observation>> {
+                let chunk_size = count.div_ceil(workers);
+                let handles: Vec<_> = selected
+                    .chunks(chunk_size)
+                    .enumerate()
+                    .map(|(chunk_id, chunk)| {
+                        let observe = &observe;
+                        scope.spawn(move || {
+                            chunk
+                                .iter()
+                                .enumerate()
+                                .map(|(i, &group)| observe(chunk_id * chunk_size + i, group))
+                                .collect::<Result<Vec<_>>>()
+                        })
+                    })
+                    .collect();
+                let mut observations = Vec::with_capacity(count);
+                for handle in handles {
+                    observations.extend(handle.join().map_err(|_| {
+                        DataFusionError::Execution("probe worker panicked".into())
+                    })??);
+                }
+                Ok(observations)
+            })?
+        };
+    let total = observations
+        .into_iter()
+        .fold(Observation::default(), |mut total, item| {
+            total.sample_rows += item.sample_rows;
+            total.matches += item.matches;
+            total.transitions += item.transitions;
+            total.adjacent_pairs += item.adjacent_pairs;
+            total.decoded_bytes += item.decoded_bytes;
+            total.decode_ns += item.decode_ns;
+            total.eval_ns += item.eval_ns;
+            total
+        });
     Ok(ScanFeatures {
         rows,
+        parallelism,
         filter_bytes,
         payload_bytes,
-        sample_rows,
-        sample_matches: matches,
-        transition_fraction: transitions as f64 / adjacent_pairs.max(1) as f64,
-        decode_ns_per_byte: decode_ns as f64 / decoded_bytes.max(1) as f64,
-        predicate_ns_per_row: eval_ns as f64 / sample_rows.max(1) as f64,
+        sample_rows: total.sample_rows,
+        sample_matches: total.matches,
+        transition_fraction: total.transitions as f64 / total.adjacent_pairs.max(1) as f64,
+        decode_ns_per_byte: total.decode_ns as f64 / total.decoded_bytes.max(1) as f64,
+        predicate_ns_per_row: total.eval_ns as f64 / total.sample_rows.max(1) as f64,
         probe_ns: started.elapsed().as_nanos() as f64,
     })
 }

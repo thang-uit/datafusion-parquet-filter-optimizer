@@ -58,6 +58,10 @@ SF0.1 không phải scale dùng cho kết quả TPC chuẩn. Đổi `SCALE=10`/`
 đã chuẩn bị dung lượng và giới hạn tài nguyên phù hợp. Không bấm Run All với SF30
 nếu chưa muốn sinh và xử lý dữ liệu lớn.
 
+Notebook **`notebooks/02_SF30_Validation.ipynb`** đọc kết quả SF30 và tháng Taxi
+chưa dùng để chỉnh mô hình. `RUN_AGAIN=False` xem số liệu đã lưu. Đặt thành `True`
+để tạo đợt đo mới, giữ nguyên dữ liệu và các kết quả cũ.
+
 ## 3. Chuẩn bị dữ liệu từ terminal
 
 ```bash
@@ -81,6 +85,7 @@ Chuẩn bị scale nghiên cứu bằng lệnh riêng, không dùng số liệu 
 ```bash
 pfbench prepare-tpch --output data/tpch/sf-10 --scale 10
 pfbench prepare-tpch --output data/tpch/sf-30 --scale 30
+pfbench prepare-taxi --output data/taxi/2025-02 --months 2025-02
 ```
 
 Nguồn Taxi: https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
@@ -95,6 +100,15 @@ pfbench run --manifest data/taxi/2025-01/manifest.json --queries benchmarks/taxi
 Hai lệnh chạy lần lượt. Không chạy benchmark đồng thời với build, sinh dữ liệu
 hoặc benchmark khác. `--threads 4`, `--memory-mib 1024`, `--timeout 300` là mặc định.
 `--model configs/model-default.json` khóa hệ số vào metadata của đợt đo.
+
+Đợt kiểm chứng quy mô lớn, chạy sau khi đã chuẩn bị xong cả hai bộ dữ liệu:
+
+```bash
+pfbench run --manifest data/tpch/sf-30/manifest.json --queries benchmarks/tpch/queries --output results/tpch-sf30-v3 --strategies default on off adaptive duckdb --repeats 7 --warmups 1 --threads 4 --memory-mib 4096 --timeout 180
+pfbench run --manifest data/taxi/2025-02/manifest.json --queries benchmarks/taxi/queries --output results/taxi-feb-v3 --strategies default on off adaptive duckdb --repeats 7 --warmups 1 --threads 4 --memory-mib 1024 --timeout 60
+```
+
+Thư mục output phải mới. Đổi tên nếu đã có kết quả, không xóa để chạy đè.
 
 | Strategy | Ý nghĩa |
 |---|---|
@@ -146,7 +160,7 @@ phản ánh một cách triển khai bổ sung. Đối chứng chính của thu�
 | `python/pfbench/validation.py` | So sánh kết quả theo kiểu và độ chính xác |
 | `python/pfbench/reporting.py` | Bảng, biểu đồ, kiến trúc và kế hoạch trong notebook |
 | `benchmarks/tpch/queries` | 22 truy vấn upstream, có provenance |
-| `benchmarks/taxi/queries` | 8 truy vấn Taxi có chú thích mục đích |
+| `benchmarks/taxi/queries` | 12 truy vấn Taxi, gồm đối chứng đầu ra hẹp/rộng và lọc thưa/dày |
 | `configs/model-default.json` | Các giả định chi phí ban đầu có thể hiệu chỉnh |
 | `docs/architecture.md` | Thiết kế, tính đúng và giới hạn |
 | `docs/code-walkthrough.md` | Giải thích các hàm theo luồng chạy, từ notebook đến bộ đọc |

@@ -153,7 +153,11 @@ async fn run(args: Args) -> Result<()> {
     for statement in statements {
         let t = Instant::now();
         let df = ctx.sql(&statement.to_string()).await?;
-        let logical = df.logical_plan().display_indent().to_string();
+        planning_ms += t.elapsed().as_secs_f64() * 1000.0;
+        // Keep a snapshot for diagnostics, but never charge plan formatting to
+        // query planning. Every DataFusion strategy uses the same timing scope.
+        let logical = df.logical_plan().clone();
+        let t = Instant::now();
         let plan = df.create_physical_plan().await?;
         planning_ms += t.elapsed().as_secs_f64() * 1000.0;
         let t = Instant::now();
@@ -194,7 +198,7 @@ async fn run(args: Args) -> Result<()> {
                     );
                 }
             }
-            logical_plan = logical;
+            logical_plan = logical.display_indent().to_string();
             physical_plan = DisplayableExecutionPlan::with_metrics(plan.as_ref())
                 .indent(true)
                 .to_string();

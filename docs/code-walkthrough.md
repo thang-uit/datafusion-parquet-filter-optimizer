@@ -50,6 +50,11 @@ làm thay đổi đáp án.
 5. Đánh giá cùng biểu thức vật lý trên mẫu. TRUE được giữ, FALSE và NULL bị loại.
 6. Ghi tỷ lệ giữ lại, mức rải rác của các dòng sống sót và chi phí lấy mẫu.
 
+Các cửa sổ được đọc song song trong giới hạn worker của scan. `std::thread::scope`
+đảm bảo các worker đã kết thúc trước khi hàm trả về. Probe vẫn là một pha phải
+trả chi phí wall trước khi chạy truy vấn. Mô hình chia công việc scan theo mức
+song song rồi mới cộng thời gian probe, không cộng lẫn hai loại đại lượng.
+
 `choose()` trong `crates/filter-cost/src/lib.rs` so sánh hai ước lượng:
 
 ```text
@@ -59,7 +64,10 @@ Lọc khi đọc = giải mã cột lọc + payload chọn lọc + đánh giá �
 ```
 
 Tỷ lệ giữ lại dùng cận trên Wilson. Các dòng sống sót rải rác làm tăng chi phí
-payload dự báo. Đây là mô hình gần đúng, không phải số giây thực thi đo bằng
+payload dự báo. Mô hình mask chuyển trạng thái dự báo tỷ lệ block công việc
+có ít nhất một dòng cần lấy. Đoạn khớp ngắn vẫn có thể chạm hầu hết các block,
+khác với các đoạn dài liên tiếp. Block là proxy hiệu chỉnh, không phải trang
+Parquet vật lý. Đây là mô hình gần đúng, không phải số giây thực thi đo bằng
 profiler. Mẫu liên tiếp không bảo đảm đại diện toàn tệp.
 
 ## 5. Nhánh B: bộ lọc được tạo khi hash join chạy

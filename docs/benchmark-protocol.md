@@ -18,8 +18,9 @@
   tránh để truy vấn Docker dài làm biến động cache của phép đo native tiếp theo.
   Metadata ghi rõ `execution_cohorts`. Không chạy dataset preparation, Rust build
   hoặc notebook khác đồng thời với lượt đo chính.
-- Có warmup, không xóa cache OS, nên gọi đúng warm-cache/fresh-process. Chạy
-  ít nhất 7 lượt chính cho báo cáo. Median và CI bootstrap chỉ mang tính mô tả,
+- Có warmup, không xóa cache OS, nên gọi đúng warm-cache/fresh-process.
+  Warmup không bảo đảm toàn bộ tệp SF30 luôn nằm trong RAM. Chạy ít nhất 7 lượt
+  chính cho báo cáo. Median và CI bootstrap chỉ mang tính mô tả,
   không tự chứng minh ý nghĩa thống kê hay tính độc lập của mẫu.
 - total_ms = đăng ký + lập kế hoạch + thực thi/materialize. Bao gồm lấy mẫu và
   quyết định. Loại JSON serialization, hiển thị kế hoạch và plotting. DuckDB/

@@ -7,6 +7,7 @@
   "dynamic_filter_ns_per_row": 8.0,
   "maximum_dynamic_keep_fraction": 0.1,
   "decode_ns_per_byte": 0.25,
-  "minimum_probe_ns": 1000000,
-  "group_aggregate_ns_per_row": 24.0
+  "minimum_probe_ns": 2500000,
+  "group_aggregate_ns_per_row": 24.0,
+  "materialization_block_rows": 1024
 }

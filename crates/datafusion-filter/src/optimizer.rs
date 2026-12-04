@@ -172,6 +172,7 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                             probe_distinct_keys: estimate.probe_distinct_keys,
                             payload_bytes_per_row,
                             aggregate_stages: estimate.aggregate_stages,
+                            parallelism: config.file_groups.len().max(1),
                         }
                     });
                 let observation =
@@ -186,6 +187,7 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                             &projected,
                             &self.budget,
                             &self.parameters,
+                            config.file_groups.len(),
                         )
                     };
                 let (decision, features) = if let Some(estimate) = &join_estimate {

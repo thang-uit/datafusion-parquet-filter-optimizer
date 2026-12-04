@@ -12,6 +12,12 @@ pub struct JoinFilterEstimate {
     /// The integration counts partial/single stages, not their final merges.
     #[serde(default)]
     pub aggregate_stages: usize,
+    #[serde(default = "one_partition")]
+    pub parallelism: usize,
+}
+
+fn one_partition() -> usize {
+    1
 }
 
 /// Uniform key coverage is an explicit hypothesis, not an exact selectivity.
@@ -36,6 +42,7 @@ pub fn choose_join_filter(f: &JoinFilterEstimate, p: &CostParameters) -> Decisio
     .any(|v| !v.is_finite() || *v < 0.0)
         || f.probe_distinct_keys == 0.0
         || f.probe_rows < p.minimum_rows as f64
+        || f.parallelism == 0
     {
         return Decision::fallback("insufficient_join_statistics");
     }
@@ -61,8 +68,8 @@ pub fn choose_join_filter(f: &JoinFilterEstimate, p: &CostParameters) -> Decisio
             "join_filter_not_cost_effective"
         }
         .into(),
-        estimated_post_scan_ns: post,
-        estimated_pushdown_ns: early,
+        estimated_post_scan_ns: post / f.parallelism as f64,
+        estimated_pushdown_ns: early / f.parallelism as f64,
         estimated_keep_fraction: keep,
     }
 }
@@ -78,6 +85,7 @@ mod tests {
             probe_distinct_keys: 200_000.0,
             payload_bytes_per_row: 24.0,
             aggregate_stages: 1,
+            parallelism: 1,
         };
         assert!(choose_join_filter(&f, &CostParameters::default()).pushdown);
     }
@@ -89,6 +97,7 @@ mod tests {
             probe_distinct_keys: 200_000.0,
             payload_bytes_per_row: 24.0,
             aggregate_stages: 1,
+            parallelism: 1,
         };
         assert!(!choose_join_filter(&f, &CostParameters::default()).pushdown);
     }
@@ -101,6 +110,7 @@ mod tests {
             probe_distinct_keys: 200_000.0,
             payload_bytes_per_row: 24.0,
             aggregate_stages: 0,
+            parallelism: 1,
         };
         let no_aggregate = choose_join_filter(&f, &CostParameters::default());
         f.aggregate_stages = 1;
