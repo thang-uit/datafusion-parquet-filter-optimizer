@@ -10,13 +10,14 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from IPython.display import HTML, SVG, display
+from IPython.display import HTML, display
+
+from .protocol import PROTOCOL
 
 # Different from the blue/orange author chart. Color is paired with explicit
 # labels, and an outline distinguishes the proposed method in printed figures.
 COLORS = {
     "batched": "#008C95",
-    "previous": "#A16207",
     "default": "#475569",
     "adaptive": "#7C3AED",
     "duckdb": "#65823D",
@@ -26,7 +27,6 @@ COLORS = {
 }
 LABELS = {
     "batched": "DataFusion batch 32K",
-    "previous": "Bộ lựa chọn v3",
     "default": "DataFusion gốc",
     "adaptive": "DataFusion + bộ lựa chọn",
     "duckdb": "DuckDB",
@@ -86,9 +86,9 @@ def _median_ci(values):
     values = np.asarray(values, dtype=float)
     if len(values) < 3:
         return float(np.median(values)), np.nan, np.nan
-    rng = np.random.default_rng(42)
-    medians = np.median(rng.choice(values, size=(2000, len(values)), replace=True), axis=1)
-    low, high = np.quantile(medians, [0.025, 0.975])
+    rng = np.random.default_rng(PROTOCOL.seed)
+    medians = np.median(rng.choice(values, size=(PROTOCOL.bootstrap_resamples, len(values)), replace=True), axis=1)
+    low, high = np.quantile(medians, [(1-PROTOCOL.bootstrap_confidence)/2, (1+PROTOCOL.bootstrap_confidence)/2])
     return float(np.median(values)), float(low), float(high)
 
 
@@ -147,10 +147,10 @@ def paired_speedups(folder: Path, baseline="default", candidate="adaptive") -> p
         ratio = np.median(values[:, 0]) / np.median(values[:, 1])
         low = high = np.nan
         if len(values) >= 3:
-            indices = np.random.default_rng(42).integers(0, len(values), size=(2000, len(values)))
+            indices = np.random.default_rng(PROTOCOL.seed).integers(0, len(values), size=(PROTOCOL.bootstrap_resamples, len(values)))
             sampled = values[indices]
             ratios = np.median(sampled[:, :, 0], axis=1) / np.median(sampled[:, :, 1], axis=1)
-            low, high = np.quantile(ratios, [0.025, 0.975])
+            low, high = np.quantile(ratios, [(1-PROTOCOL.bootstrap_confidence)/2, (1+PROTOCOL.bootstrap_confidence)/2])
         rows.append(
             {"query": query, "speedup": ratio, "ci_low": low, "ci_high": high, "pairs": len(values)}
         )
@@ -161,7 +161,7 @@ def latency_table(folder: Path) -> pd.DataFrame:
     """Actual elapsed time first. Missing groups remain missing, never zero."""
     stats = summary(folder)
     pivot = stats.pivot(index="query", columns="strategy", values="median_ms")
-    columns = [s for s in ["default", "previous", "adaptive", "batched"] if s in pivot]
+    columns = [s for s in ["default", "adaptive", "batched"] if s in pivot]
     table = pivot.reindex(sorted(read_runs(folder)["query"].unique()))[columns].copy()
     if {"default", "adaptive"}.issubset(table.columns):
         table["Giảm (ms)"] = table["default"] - table["adaptive"]
@@ -178,7 +178,7 @@ def effect_summary(folder: Path) -> pd.DataFrame:
     runs = read_runs(folder)
     total = runs["query"].nunique()
     rows = []
-    for strategy in ["previous", "adaptive", "batched"]:
+    for strategy in ["adaptive", "batched"]:
         if strategy not in set(runs.strategy):
             continue
         pairs = paired_speedups(folder, candidate=strategy)
@@ -187,8 +187,8 @@ def effect_summary(folder: Path) -> pd.DataFrame:
         saving = 100 * (1 - 1 / pairs.speedup)
         rows.append({"Phương án": LABELS[strategy], "Đủ cặp / tổng": f"{len(pairs)}/{total}",
                      "Thời gian thấp hơn": int((saving > 0).sum()),
-                     "Giảm ≥5%, CI trên 1": int(((saving >= 5) & (pairs.ci_low > 1)).sum()),
-                     "Tăng ≥5%, CI dưới 1": int(((saving <= -5) & (pairs.ci_high < 1)).sum()),
+                     "Giảm ≥5%, CI trên 1": int(((saving >= 100 * PROTOCOL.practical_gain_fraction) & (pairs.ci_low > 1)).sum()),
+                     "Tăng ≥5%, CI dưới 1": int(((saving <= -100 * PROTOCOL.practical_gain_fraction) & (pairs.ci_high < 1)).sum()),
                      "Giảm TB nhân (%)": 100*(1-np.exp(-np.log(pairs.speedup).mean()))})
     table = pd.DataFrame(rows)
     display(table.style.format({"Giảm TB nhân (%)": "{:.2f}"}).set_caption(
@@ -204,7 +204,7 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
     if stats.empty:
         raise ValueError("No complete, correct measurements available")
     strategies = strategies or [
-        s for s in ["default", "previous", "adaptive", "duckdb", "postgres"] if s in set(stats.strategy)
+        s for s in ["default", "adaptive", "duckdb", "postgres"] if s in set(stats.strategy)
     ]
     # PostgreSQL can be orders of magnitude slower on this analytical workload.
     # A labelled log axis keeps every engine visible without hiding outliers.
@@ -350,7 +350,7 @@ def plot_latency_changes(folder: Path, title: str):
     y = np.arange(len(queries))
     fig, axis = plt.subplots(figsize=(14, max(5.8, 0.39 * len(queries) + 1.7)))
     colors = [
-        "#BE185D" if value < 0 else "#7C3AED" if value >= 5 and lo > 1 else "#94A3B8"
+        "#BE185D" if value < 0 else "#7C3AED" if value >= 100 * PROTOCOL.practical_gain_fraction and lo > 1 else "#94A3B8"
         for value, lo in zip(savings, intervals.ci_low, strict=True)
     ]
     axis.barh(y, savings, color=colors, height=0.58)
@@ -384,7 +384,7 @@ def plot_latency_changes(folder: Path, title: str):
                    for s in ["default", "adaptive"]]
         axis.text(1.02, i, " → ".join(elapsed), transform=axis.get_yaxis_transform(),
                   va="center", color="#334155", fontsize=10, clip_on=False)
-    axis.text(1.02, 1.02, "Gốc → v4 (ms)", transform=axis.transAxes,
+    axis.text(1.02, 1.02, "Gốc → mới (ms)", transform=axis.transAxes,
               fontsize=11, fontweight="bold", color="#334155")
     axis.set_yticks(y, [q.upper() for q in queries])
     axis.invert_yaxis()
@@ -478,31 +478,6 @@ def show_decisions(folder: Path):
             + "</details>"
         )
     )
-
-
-def comparison(folder: Path) -> pd.DataFrame:
-    """Show every comparable query, including regressions, with selection overhead."""
-    stats = summary(folder)
-    pivot = stats.pivot(index="query", columns="strategy", values="median_ms")
-    if not {"default", "adaptive"}.issubset(pivot.columns):
-        return pd.DataFrame()
-    table = pivot[["default", "adaptive"]].dropna().copy()
-    table.columns = ["DataFusion gốc (ms)", "Bộ lựa chọn (ms)"]
-    table["Tỷ số tốc độ (×)"] = table.iloc[:, 0] / table.iloc[:, 1]
-    table["Thay đổi thời gian (%)"] = 100 * (table.iloc[:, 1] / table.iloc[:, 0] - 1)
-    table["Chi phí đo tại scan (ms)"] = stats[stats.strategy.eq("adaptive")].set_index("query")[
-        "selection_ms"
-    ]
-    intervals = paired_speedups(folder).set_index("query")
-    table["CI 95% thấp"] = intervals.ci_low
-    table["CI 95% cao"] = intervals.ci_high
-    display(
-        table.style.format("{:.3f}").set_caption(
-            "Toàn bộ truy vấn so sánh được · tỷ số >1 nhanh hơn · thay đổi âm là giảm thời gian"
-        )
-    )
-    table.to_csv(folder / "comparison.csv")
-    return table
 
 
 def show_resources(folder: Path):
@@ -599,72 +574,4 @@ def plans(folder: Path, query: str):
             + "".join(panels)
             + "</div>"
         )
-    )
-
-
-def architecture():
-    """Vector overview plus the two decision routes actually implemented in Rust."""
-    boxes = [
-        (20, "SQL", "Câu truy vấn", "#F1F5F9"),
-        (235, "DataFusion", "Lập kế hoạch", "#DCFCE7"),
-        (450, "Cost model", "Ước lượng và chọn", "#EDE9FE"),
-        (665, "Parquet scan", "Đọc và thực thi", "#DCFCE7"),
-    ]
-    parts = []
-    for x, title, subtitle, color in boxes:
-        parts.append(
-            f'<rect x="{x}" y="25" width="190" height="85" rx="10" fill="{color}" stroke="#94A3B8"/>'
-            f'<text x="{x + 95}" y="60" text-anchor="middle" font-size="18" font-weight="bold">{title}</text>'
-            f'<text x="{x + 95}" y="87" text-anchor="middle" font-size="13">{subtitle}</text>'
-        )
-        if x < 665:
-            parts.append(
-                f'<path d="M{x + 190} 67h22" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)"/>'
-            )
-    display(
-        SVG(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 135" style="font-family:Arial,Helvetica,sans-serif;color:#0F172A">'
-            '<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#64748B"/></marker></defs>'
-            + "".join(parts)
-            + "</svg>"
-        )
-    )
-    # All coordinates are fixed in an SVG viewBox; notebook exports remain sharp.
-    display(
-        SVG("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 390"
-      style="font-family:Arial,Helvetica,sans-serif;fill:#1E293B">
-      <defs><marker id="route-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5"
-       orient="auto"><path d="M0 0L7 3.5L0 7" fill="#64748B"/></marker></defs>
-      <rect x="1" y="1" width="998" height="388" rx="14" fill="#FAFAFC" stroke="#DDD6FE"/>
-      <text x="25" y="35" font-size="20" font-weight="bold">Bên trong PhysicalOptimizerRule của dự án</text>
-      <rect x="25" y="60" width="410" height="104" rx="9" fill="#EDE9FE"/>
-      <text x="42" y="86" font-size="16" font-weight="bold">A. Điều kiện tĩnh trong WHERE</text>
-      <text x="42" y="111" font-size="13">Metadata → kiểm tra khả năng bù chi phí probe</text>
-      <text x="42" y="136" font-size="13">Mẫu cột lọc → tỷ lệ giữ lại, độ rải rác, chi phí</text>
-      <rect x="25" y="184" width="410" height="104" rx="9" fill="#E0F2F1"/>
-      <text x="42" y="210" font-size="16" font-weight="bold">B. Bộ lọc động từ hash join</text>
-      <text x="42" y="235" font-size="13">Thống kê join và toán tử phía sau scan</text>
-      <text x="42" y="260" font-size="13">Ước lượng dữ liệu và công việc tránh được</text>
-      <path d="M435 112H468V172H495" fill="none" stroke="#64748B"
-       stroke-width="2" marker-end="url(#route-arrow)"/>
-      <path d="M435 236H468V172H495" fill="none" stroke="#64748B"
-       stroke-width="2" marker-end="url(#route-arrow)"/>
-      <rect x="500" y="123" width="215" height="99" rx="9" fill="#7C3AED"/>
-      <text x="607" y="151" text-anchor="middle" font-size="16" font-weight="bold" fill="white">So sánh chi phí</text>
-      <text x="607" y="179" text-anchor="middle" font-size="13" fill="white">Có đủ biên lợi ích?</text>
-      <text x="607" y="202" text-anchor="middle" font-size="12" fill="white">Ghi quyết định và lý do</text>
-      <path d="M715 172H744V104H772" fill="none" stroke="#64748B"
-       stroke-width="2" marker-end="url(#route-arrow)"/>
-      <path d="M715 172H744V250H772" fill="none" stroke="#64748B"
-       stroke-width="2" marker-end="url(#route-arrow)"/>
-      <rect x="779" y="65" width="195" height="79" rx="9" fill="#DCFCE7"/>
-      <text x="876" y="91" text-anchor="middle" font-size="14" font-weight="bold">Bật pushdown</text>
-      <text x="876" y="116" text-anchor="middle" font-size="12">Lọc khi đọc Parquet</text>
-      <rect x="779" y="211" width="195" height="79" rx="9" fill="#F1F5F9" stroke="#CBD5E1"/>
-      <text x="876" y="237" text-anchor="middle" font-size="14" font-weight="bold">Giữ mặc định</text>
-      <text x="876" y="262" text-anchor="middle" font-size="12">Lọc sau khi đọc</text>
-      <text x="25" y="326" font-size="13" font-weight="bold">Tính đúng: giữ điều kiện SQL và điều kiện nối bắt buộc.</text>
-      <text x="25" y="352" font-size="13">Thiếu thông tin hoặc nguồn không hỗ trợ → giữ kế hoạch. Chi phí lựa chọn được tính vào thời gian đo.</text>
-      <text x="25" y="376" font-size="12" fill="#64748B">Các mũi tên thể hiện quyết định trước thực thi, không phải chuyển chiến lược giữa chừng.</text>
-    </svg>""")
     )

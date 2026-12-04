@@ -1,76 +1,63 @@
-# Quy trình thực nghiệm
+# Một tiêu chuẩn đo cho cả hai bộ dữ liệu
 
-- `default`, `adaptive` và `batched` dùng cùng executable release, dependency
-  và cấu hình tài nguyên. `previous` gọi binary v3 đã lưu riêng, có checksum. `default` giữ nguyên mặc định của release, `on`/`off`
-  chỉ thay pushdown, `adaptive` thêm quy tắc của dự án.
-- TPC-H SQL lấy từ tag 56.0.0, đủ Q1–Q22, có provenance và checksum. Q15 chạy cả
-  CREATE VIEW, SELECT và DROP VIEW, không bị bỏ qua.
-- TPC-H data dùng DuckDB 2.0.1 tpch/dbgen và export cùng một bản Parquet ZSTD,
-  131072 dòng/row group yêu cầu. Scale 0.1 chỉ kiểm tra phát triển. Chính thức
-  kiểm chứng đã chạy SF30, đây không phải kết quả TPC được audit.
-- V3 dùng nguyên tệp Yellow Taxi 2025-01 để phát triển và 2025-02 để kiểm chứng.
-  V4 đã dùng cả SF30 và tháng 02 trong phát triển, nên không gọi chúng là holdout
-  độc lập cho v4. Mỗi phiên bản khóa mã/model trước đợt đo lặp của chính nó.
-  Dữ liệu tháng được khóa bằng SHA256. SQL Taxi do dự án định nghĩa, không tuyên
-  bố là bộ truy vấn chuẩn của TLC. Hai mẫu lọc thời gian đổi tháng theo tệp dữ liệu,
-  giữ nguyên ngày/giờ. Mẫu gốc và bản đã gắn tháng có checksum riêng. Đợt giữ literal
-  tháng 01 trên tệp tháng 02 vẫn lưu riêng làm đối chứng điều kiện không khớp.
-- Sinh dữ liệu và nạp PostgreSQL ở ngoài thời gian truy vấn. PostgreSQL dùng
-  native tables, ANALYZE, không tự tạo index. Đây là so sánh cách triển khai,
-  không cô lập chi phí đọc Parquet của PostgreSQL.
-- Mỗi lượt là một worker process mới. DataFusion và DuckDB chạy TUẦN TỰ trong
-  đợt chính, thứ tự shuffle theo seed 42. PostgreSQL chạy ở đợt riêng phía sau,
-  tránh để truy vấn Docker dài làm biến động cache của phép đo native tiếp theo.
-  Metadata ghi rõ `execution_cohorts`. Không chạy dataset preparation, Rust build
-  hoặc notebook khác đồng thời với lượt đo chính.
-- Có warmup, không xóa cache OS, nên gọi đúng warm-cache/fresh-process.
-  Warmup không bảo đảm toàn bộ tệp SF30 luôn nằm trong RAM. Chạy ít nhất 7 lượt
-  chính cho báo cáo. Speedup dùng tỷ số hai median. CI bootstrap 95% lấy mẫu lại
-  các cặp cùng số thứ tự lượt đo, 2000 lần với seed 42. Đây là mô tả độ biến động,
-  không tự chứng minh ý nghĩa thống kê hay tính độc lập của mẫu.
-- total_ms = đăng ký + lập kế hoạch + thực thi/materialize. Bao gồm lấy mẫu và
-  quyết định. Loại JSON serialization, hiển thị kế hoạch và plotting. DuckDB/
-  PostgreSQL chưa tách planning khỏi execute nên planning_ms=null.
-- process_wall_ms tính cả khởi động worker, imports và xuất JSON. Dùng chỉ tiêu
-  này nếu nghiên cứu trải nghiệm lần gọi ứng dụng. Không trộn với total_ms.
-- Thời gian toán tử trong plan có thể cộng dồn nhiều phân vùng và chồng lấp với
-  toán tử khác. Không cộng các số đó để suy ra wall time. Dùng counters số dòng
-  và byte để kiểm tra cơ chế, dùng total_ms để kết luận nhanh/chậm.
-- peak_worker_rss_mib lấy mẫu RSS mỗi 10ms, có thể bỏ lỡ đỉnh ngắn. Với PostgreSQL
-  đây chỉ là RSS client, không phải server. work_mem là theo operator/worker,
-  không phải giới hạn RAM giống DataFusion/DuckDB. Docker cap được báo cáo riêng.
-- Kiểm tra mọi lượt với kết quả upstream default khi có, giữ multiplicity/NULL.
-  Decimal cùng kiểu so sánh chính xác. Cross-engine decimal AVG với output scale
-  khác nhau cho phép một đơn vị scale công bố. Float dùng rtol=1e-8, atol=1e-7.
-- Lỗi, timeout và mismatch giữ trong JSONL. Biểu đồ chỉ dùng nhóm đo đầy đủ và
-  đúng, bảng status hiển thị những nhóm thiếu. Không tổng hợp thành speedup chung
-  khi bộ query giữa các phương án khác nhau.
-- Không chỉnh tham số theo kết quả trên tập đánh giá. Mô hình, manifest, SQL hash,
-  phiên bản và cấu hình được giữ cùng experiment.json. Worker đọc bản sao SQL và
-  mô hình đã khóa trong output, không đọc lại tệp nguồn đang được biên tập.
-  Ghi log sau kiểm tra tính đúng dùng thao tác thay tệp nguyên tử. Nếu không có
-  kết quả đối chứng đáng tin cậy, trạng thái là unverified, không tự xác nhận adaptive.
+Tiêu chuẩn nằm duy nhất tại `configs/experiment.json`. Notebook và lệnh
+`pfbench run-standard` cùng đọc cấu hình này. Không chọn số lượt theo dataset,
+không dừng khi thấy kết quả có lợi, không lấy một lượt nhanh nhất để báo cáo.
 
-## Quy mô và resource
+| Tham số | Giá trị chung |
+|---|---|
+| Lượt chính | 15 cho từng truy vấn và từng phương án |
+| Warmup | 1, lưu log nhưng không đưa vào thống kê chính |
+| Threads | 4 |
+| Memory pool | 4096 MiB |
+| Timeout | 180 giây mỗi lượt |
+| Thứ tự | Xáo trộn phương án trong từng query/lượt, seed 42 |
+| Phương án | default, adaptive, batched |
+| Số đại diện | Trung vị đủ 15 lượt chính đúng |
+| Khoảng mô tả | Bootstrap 95% theo cặp, 2000 lần lấy mẫu lại |
+| Mức cải thiện thực tiễn | Giảm ít nhất 5% và khoảng tỷ số gốc/mới nằm trên 1 |
 
-Máy kiểm tra ban đầu: macOS Apple Silicon, M2 Pro, RAM 16 GiB. Default 4 threads,
-DataFusion/DuckDB engine memory budget 1024 MiB. Tăng có kiểm soát trước SF30.
-PostgreSQL chạy trong Docker Linux, cap 4 CPU và 2 GiB RAM, nên kết quả có yếu tố
-khác môi trường. Shared memory của container là 512 MiB, nằm trong giới hạn RAM
-của container. Đối chứng chính của thuật toán vẫn là các cấu hình DataFusion.
+15 lượt là ngân sách cố định do dự án khai báo, không phải một chuẩn thống kê
+phổ quát hoặc bảo đảm hội tụ. Khoảng bootstrap chỉ mô tả biến động trong đợt
+đo, chưa chứng minh các lượt độc lập. Nhóm có khoảng đi qua 1 được coi là chưa
+rõ, không tăng lượt riêng để tìm kết quả thuận lợi.
 
-Mục tiêu: nhanh hơn upstream stable ở một nhóm truy vấn có thể tái lập và công
-bố cả regression. Mục tiêu không phải một lời cam kết chưa được đo.
+## Điều kiện công bằng
 
-## Đợt v4 cố định SF30
+- Giữ TPC-H SF30, 22 SQL upstream và Parquet hiện có. Taxi giữ nguyên tháng
+  2025-02, 12 SQL đã gắn tháng. Không sinh hoặc chuyển đổi lại dữ liệu.
+- Ba phương án dùng cùng DataFusion 56.0.0, cùng executable release và dependency.
+  `batched` chỉ đặt session batch size 32768, không có quy tắc chọn lọc của dự án.
+- Mỗi lượt là process mới. Các phương án và hai bộ chạy tuần tự. Không build,
+  sinh dữ liệu hoặc benchmark khác đồng thời. Có lock chống chạy trùng workspace.
+- Không xóa cache OS. Warmup không bảo đảm toàn bộ SF30 nằm trong RAM. Không
+  gọi đây là thí nghiệm cold-cache, hoặc đồng nhất process mới với cache lạnh.
+- Khóa model trước khi chạy cả hai bộ. Mỗi suite còn lưu SQL, model, protocol,
+  manifest hash, source hash, executable hash và cấu hình thực tế.
+- Chỉ công bố current.json sau khi cả hai suite kết thúc. Notebook từ chối dữ
+  liệu cũ nếu protocol, model, manifest hoặc tham số thực tế khác cấu hình hiện hành.
 
-Mã thực thi/model khóa ở commit `9491cd6`. TPC-H giữ nguyên SF30, 22 SQL, 4 threads,
-4096 MiB, 7 lượt chính và 1 warmup cho mỗi phương án. Taxi giữ nguyên tháng
-2025-02, 12 SQL, 4 threads, 1024 MiB, 15 lượt chính và 1 warmup. Không sinh hoặc
-chuyển đổi lại Parquet. Hai đợt chạy tuần tự, giữ đủ `default`, `previous`,
-`adaptive`, `batched` để kiểm tra cả lợi ích lẫn regression.
+## Thời gian và tính đúng
 
-Ngưỡng cải thiện thực tiễn là giảm ít nhất 5% thời gian và khoảng bootstrap
-của speedup nằm trên 1. Đây là quy tắc trình bày đã công bố trước đợt đo, không
-phải khẳng định ý nghĩa thống kê trên một tập workload được lấy mẫu ngẫu nhiên.
-Số câu có trung vị thấp hơn và số câu vượt ngưỡng này được báo cáo riêng.
+`total_ms` gồm đăng ký bảng, lập kế hoạch, metadata, lấy mẫu, quyết định và thực
+thi thu đủ kết quả. Không gồm JSON, hiển thị kế hoạch hoặc plotting. Dùng chỉ
+số này để kết luận tốc độ, không cộng thời gian toán tử song song.
+
+`process_wall_ms` đo thêm khởi động worker và xuất JSON, giữ riêng. RSS lấy mẫu
+10 ms có thể bỏ lỡ đỉnh ngắn. Memory pool 4 GiB không phải tổng RSS của process.
+
+Kiểm tra mọi lượt với kết quả DataFusion gốc khi có. Giữ multiplicity và NULL.
+Số nguyên/decimal cùng kiểu so sánh chính xác, float dùng rtol=1e-8, atol=1e-7.
+Lỗi, timeout và mismatch giữ trong log. Nhóm thiếu hoặc sai không có thanh thời
+gian bằng 0 và không được ghép vào tỷ số tốc độ. Q15 chạy đủ tạo view, SELECT, DROP.
+
+## Phạm vi kết luận
+
+SF30 và Taxi tháng 02 đã được xem khi phát triển mô hình. Quy trình thống nhất
+không biến chúng thành holdout. Đây vẫn là kiểm chứng trên workload đã biết,
+một máy Mac M2 Pro, RAM 16 GiB. Cần dữ liệu và máy chưa dùng phát triển trước
+khi khẳng định tính tổng quát hoặc tính mới.
+
+Lệnh `pfbench run` cho thí nghiệm riêng vẫn cho phép override. Metadata đánh dấu
+không khớp tiêu chuẩn và notebook chính không nhận kết quả đó làm đợt hiện hành.
+Các đối chứng DuckDB/PostgreSQL là công cụ bổ sung, không nằm trong đợt chính này.

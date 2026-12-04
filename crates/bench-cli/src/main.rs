@@ -97,7 +97,8 @@ async fn run(args: Args) -> Result<()> {
     let parameters = if let Some(path) = &args.model {
         serde_json::from_slice(&fs::read(path)?)?
     } else {
-        Default::default()
+        // The direct Rust CLI and the Python runner share the same current model.
+        serde_json::from_str(include_str!("../../../configs/model.json"))?
     };
     let decisions: DecisionLog = Arc::new(Mutex::new(Vec::new()));
     let started = Instant::now();

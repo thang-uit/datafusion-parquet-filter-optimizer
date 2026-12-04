@@ -2,8 +2,8 @@
 
 ## 1. Từ notebook đến một lượt đo
 
-Notebook gọi `run_suite()` trong `python/pfbench/experiments.py`. Hàm kiểm tra
-checksum dữ liệu, ghi cấu hình thực nghiệm và chạy các chiến lược theo thứ tự
+Notebook gọi `run_standard()`, rồi dùng chung `run_suite()` trong `python/pfbench/experiments.py`. Hàm kiểm tra
+checksum dữ liệu, dùng `configs/experiment.json`, ghi cấu hình thực nghiệm và chạy các chiến lược theo thứ tự
 ngẫu nhiên có seed cố định. Mỗi chiến lược dùng một process mới. Warmup vẫn được
 lưu nhưng không đưa vào biểu đồ.
 
@@ -14,8 +14,7 @@ DuckDB/PostgreSQL. Timeout và Interrupt ngắt process. Kết quả, kế hoạ
 ## 2. Chỗ nhúng vào DataFusion
 
 `run()` trong `crates/bench-cli/src/main.rs` tạo `SessionContext`, đăng ký các
-bảng Parquet và chạy nguyên SQL. `default`, `adaptive` và `batched` dùng chung binary. `previous` là ngoại lệ
-có chủ đích, gọi binary v3 đã lưu riêng và ghi checksum vào metadata.
+bảng Parquet và chạy nguyên SQL. `default`, `adaptive` và `batched` dùng chung binary.
 Chỉ `adaptive` đăng ký thêm:
 
 ```rust
@@ -38,7 +37,7 @@ thay `source.clone().with_pushdown_filters(true)`. Điều kiện SQL và điề
 nối bắt buộc vẫn còn, nên ước lượng sai có thể làm chậm hơn nhưng không được
 làm thay đổi đáp án.
 
-## 4. Nhánh A: điều kiện lọc đã biết từ SQL (v4)
+## 4. Nhánh A: điều kiện lọc đã biết từ SQL
 
 `probe()` trong `probe.rs` thực hiện:
 
@@ -50,14 +49,14 @@ làm thay đổi đáp án.
    locality. Những ước lượng phân bố là giả thuyết chi phí, không thay đáp án SQL.
 4. Bỏ qua pilot nếu scan nhỏ hoặc lợi ích tốt nhất không đủ bù chi phí chunk
    nén cần đọc, overhead cố định và biên an toàn.
-5. Nếu cần, đọc một cửa sổ 512 dòng theo cấu hình v4, chỉ giải mã cột lọc.
+5. Nếu cần, đọc một cửa sổ 512 dòng theo cấu hình hiện hành, chỉ giải mã cột lọc.
    Đánh giá cùng biểu thức vật lý. TRUE được giữ, FALSE và NULL bị loại.
 6. Ghi nguồn ước lượng, tỷ lệ giữ lại, mức rải rác và chi phí lựa chọn. Metadata
    không đọc mẫu phải được phân biệt với mẫu có tỷ lệ khớp bằng không.
 
 Khi cấu hình nhiều cửa sổ, các cửa sổ được đọc song song trong giới hạn worker
 của scan. `std::thread::scope` đảm bảo worker đã kết thúc trước khi hàm trả về.
-V4 mặc định chỉ có một cửa sổ. Probe vẫn là một pha phải trả chi phí wall trước
+Bộ lựa chọn mặc định chỉ có một cửa sổ. Probe vẫn là một pha phải trả chi phí wall trước
 khi chạy truy vấn. Mô hình chia công việc scan theo mức
 song song rồi mới cộng thời gian probe, không cộng lẫn hai loại đại lượng.
 
@@ -112,7 +111,7 @@ Sau khi bật reader filter tĩnh, `FilterPushdown::new()` ở pha Pre và
 
 `filter_batch_rows()` chỉ đề xuất tăng ghép lô khi tỷ lệ giữ lại tĩnh dự báo
 không quá 25%. Đầu ra dày giữ buffering upstream. Kéo nhiều dòng sống sót vào
-một lô lớn có thể phải sao chép gần toàn bộ dữ liệu và chậm hơn. Bản v4 kiểm tra
+một lô lớn có thể phải sao chép gần toàn bộ dữ liệu và chậm hơn. Bản hiện hành kiểm tra
 riêng điểm này thay vì giả định lô càng lớn càng nhanh.
 
 ## 7. Kiểm chứng và xem kết quả
@@ -126,5 +125,5 @@ Tỷ số `default/adaptive > 1` nghĩa là nhanh hơn. Luôn đọc thêm chi p
 bảng trạng thái và kế hoạch trước khi giải thích nguyên nhân.
 
 Thời gian toàn bộ bao gồm đăng ký bảng, lập kế hoạch, lấy mẫu, quyết định và
-thực thi. Bảng dự báo không thay thế thời gian thực đo. SF30 và Taxi tháng 02 đã được xem khi phát triển v4. Đợt đo lặp trên chúng
+thực thi. Bảng dự báo không thay thế thời gian thực đo. SF30 và Taxi tháng 02 đã được xem khi phát triển hiện hành. Đợt đo lặp trên chúng
 chưa chứng minh khả năng tổng quát hóa sang workload hoặc máy khác.

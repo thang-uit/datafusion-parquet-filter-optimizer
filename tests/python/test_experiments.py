@@ -1,7 +1,6 @@
 """Mock workers test input immutability, not database performance."""
 
 import json
-import sys
 
 from pfbench import experiments
 
@@ -54,22 +53,3 @@ def test_experiment_freezes_sql_and_model_before_any_worker(tmp_path, monkeypatc
     records = [json.loads(l) for l in (output / "runs.jsonl").read_text().splitlines()]
     assert all(r["correct"] and r["reference_strategy"] == "default" for r in records)
     assert not (output / "runs.validated.jsonl.tmp").exists()
-
-
-def test_previous_strategy_executes_the_frozen_binary_and_model(tmp_path, monkeypatch):
-    monkeypatch.setattr(experiments, "ROOT", tmp_path)
-    # This fixture emits arguments, not database timings. In particular there
-    # is no current Rust binary in tmp_path, so a mislabeled current run fails.
-    binary = tmp_path / "previous-fixture"
-    binary.write_text(f"#!{sys.executable}\nimport json,sys\nprint(json.dumps({{'args':sys.argv[1:]}}))\n")
-    binary.chmod(0o700)
-    model = tmp_path / "previous-model.json"
-    model.write_text("{}")
-    query = tmp_path / "query.sql"
-    query.write_text("SELECT 1")
-    manifest = tmp_path / "manifest.json"
-    manifest.write_text("{}")
-    result = experiments.execute(manifest, query, "previous",
-        previous_binary=binary, previous_model=model, timeout=10)
-    assert result["strategy"] == "previous"
-    assert result["args"][:4] == ["--strategy", "adaptive", "--model", str(model)]

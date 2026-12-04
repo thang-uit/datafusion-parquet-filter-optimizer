@@ -1,4 +1,0 @@
-Phương án,Đủ cặp / tổng,Thời gian thấp hơn,"Giảm ≥5%, CI trên 1","Tăng ≥5%, CI dưới 1",Giảm TB nhân (%)
-Bộ lựa chọn v3,20/22,8,1,0,3.8339603081991136
-DataFusion + bộ lựa chọn,20/22,14,1,0,5.071833667843107
-DataFusion batch 32K,20/22,20,6,0,4.486725370966149

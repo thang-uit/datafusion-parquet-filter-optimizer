@@ -19,6 +19,7 @@ from pathlib import Path
 import psutil
 
 from .datasets import ROOT, sha256, verify_manifest
+from .protocol import PROTOCOL
 from .validation import equivalent
 
 
@@ -58,7 +59,7 @@ def exclusive_experiment(function):
     return wrapped
 
 
-STRATEGIES = ("default", "on", "off", "adaptive", "duckdb", "postgres", "previous", "batched")
+STRATEGIES = ("default", "on", "off", "adaptive", "duckdb", "postgres", "batched")
 
 
 def _code_revision():
@@ -81,6 +82,7 @@ def _code_revision():
             *ROOT.glob("python/**/*.py"),
             ROOT / "Cargo.toml",
             ROOT / "pyproject.toml",
+            *ROOT.glob("configs/*.json"),
         ]
     )
     return {
@@ -95,22 +97,15 @@ def execute(
     query: Path,
     strategy: str,
     *,
-    threads=4,
-    memory_mib=1024,
-    timeout=300,
+    threads=PROTOCOL.threads,
+    memory_mib=PROTOCOL.memory_mib,
+    timeout=PROTOCOL.timeout_seconds,
     model: Path | None = None,
-    previous_binary: Path | None = None,
-    previous_model: Path | None = None,
 ) -> dict:
     """Run one fresh process. Timeout kills that worker rather than hanging a notebook."""
     if strategy not in STRATEGIES:
         raise ValueError(f"Unsupported strategy: {strategy}")
-    if strategy == "previous":
-        if previous_binary is None or previous_model is None:
-            raise ValueError("previous requires a frozen binary and its model")
-        command = [str(previous_binary.resolve()), "--strategy", "adaptive",
-                   "--model", str(previous_model.resolve())]
-    elif strategy in {"duckdb", "postgres"}:
+    if strategy in {"duckdb", "postgres"}:
         command = [
             sys.executable,
             "-m",
@@ -168,8 +163,6 @@ def execute(
         if process.returncode:
             raise subprocess.CalledProcessError(process.returncode, command, stdout, stderr)
     payload = json.loads(stdout)
-    if strategy == "previous":
-        payload["strategy"] = "previous"
     payload["process_wall_ms"] = (time.perf_counter() - started) * 1000
     payload["peak_worker_rss_mib"] = peak[0] / 1024**2
     payload["rss_scope"] = "client_only" if strategy == "postgres" else "engine_process"
@@ -183,37 +176,30 @@ def run_suite(
     output: Path,
     *,
     strategies=None,
-    repeats=7,
-    warmups=1,
-    threads=4,
-    memory_mib=1024,
-    timeout=300,
-    seed=42,
+    repeats=PROTOCOL.repeats,
+    warmups=PROTOCOL.warmups,
+    threads=PROTOCOL.threads,
+    memory_mib=PROTOCOL.memory_mib,
+    timeout=PROTOCOL.timeout_seconds,
+    seed=PROTOCOL.seed,
     model: Path | None = None,
     verbose: bool = False,
-    previous_binary: Path | None = None,
-    previous_model: Path | None = None,
 ) -> Path:
     """Randomize engine order within each query/repetition to reduce ordering bias.
 
     Warmups are explicitly recorded, never plotted as measurements. OS caches are
     NOT flushed: this is a warm-cache experiment with fresh engine processes.
     """
-    strategies = list(strategies or ["default", "on", "off", "adaptive", "duckdb"])
+    strategies = list(PROTOCOL.strategies if strategies is None else strategies)
     # Freeze the effective parameters in experiment.json even when the CLI
     # caller omits --model. A binary hash alone does not explain its coefficients.
-    model = model or ROOT / "configs/model-v4.json"
+    model = model or ROOT / "configs/model.json"
     if not strategies or len(set(strategies)) != len(strategies):
         raise ValueError("Strategies must be non-empty and distinct")
     if any(s not in STRATEGIES for s in strategies) or repeats < 1 or warmups < 0:
         raise ValueError("Invalid strategy or repetition count")
     if threads < 1 or memory_mib < 1 or timeout <= 0:
         raise ValueError("Resources and timeout must be positive")
-    if "previous" in strategies and (
-        previous_binary is None or not previous_binary.is_file()
-        or previous_model is None or not previous_model.is_file()
-    ):
-        raise ValueError("previous requires existing --previous-binary and --previous-model")
     query_files = sorted(queries.glob("*.sql"))
     if not query_files:
         raise FileNotFoundError(f"No SQL files in {queries}")
@@ -230,10 +216,6 @@ def run_suite(
     frozen_model = output / "model.json"
     frozen_model.write_bytes(model.read_bytes())
     model = frozen_model
-    if "previous" in strategies:
-        frozen_previous = output / "previous-model.json"
-        frozen_previous.write_bytes(previous_model.read_bytes())
-        previous_model = frozen_previous
     # A long PostgreSQL query in Docker can evict native engine pages from the
     # host cache. Keep the primary native comparison in one randomized cohort,
     # then run PostgreSQL separately. Record this choice instead of claiming all
@@ -257,6 +239,15 @@ def run_suite(
         "memory_mib": memory_mib,
         "timeout_seconds": timeout,
         "seed": seed,
+        "measurement_protocol": {
+            "declared": PROTOCOL.snapshot(),
+            "declared_sha256": PROTOCOL.signature(),
+            "matches_declared": (repeats, warmups, threads, memory_mib, timeout, seed,
+                                 tuple(strategies)) ==
+                                (PROTOCOL.repeats, PROTOCOL.warmups, PROTOCOL.threads,
+                                 PROTOCOL.memory_mib, PROTOCOL.timeout_seconds,
+                                 PROTOCOL.seed, PROTOCOL.strategies),
+        },
         "cache_protocol": "fresh processes; warmups; OS cache not flushed",
         "timing_scope": "registration + planning + execution; includes adaptive probe",
         "postgres_note": "native tables; work_mem is per operator; server RSS not measured",
@@ -267,8 +258,6 @@ def run_suite(
         "binary_sha256": sha256(ROOT / "target/release/parquet-filter-bench"),
         "python_lock_sha256": sha256(ROOT / "requirements.lock.txt"),
         "postgres_schema": os.environ.get("PFBENCH_PG_SCHEMA", "pfbench"),
-        "previous_binary_sha256": sha256(previous_binary) if "previous" in strategies else None,
-        "previous_model_sha256": sha256(previous_model) if "previous" in strategies else None,
     }
     (output / "experiment.json").write_text(json.dumps(metadata, indent=2))
     rng = random.Random(seed)
@@ -296,9 +285,6 @@ def run_suite(
                                 memory_mib=memory_mib,
                                 timeout=timeout,
                                 model=model,
-                                **({"previous_binary": previous_binary,
-                                    "previous_model": previous_model}
-                                   if strategy == "previous" else {}),
                             )
                             # Prefer upstream default as the reference. Pending results
                             # are checked after all strategies have run for this query.
@@ -363,3 +349,75 @@ def run_suite(
     if mismatch_count:
         raise RuntimeError(f"{mismatch_count} result mismatches; inspect {output}")
     return output
+
+
+def _standard_workloads() -> dict[str, tuple[Path, Path]]:
+    return {
+        "tpch": (ROOT / "data/tpch/sf-30/manifest.json", ROOT / "benchmarks/tpch/queries"),
+        "taxi": (ROOT / "data/taxi/2025-02/manifest.json", ROOT / "data/workloads/taxi-2025-02"),
+    }
+
+
+def run_standard(output: Path, *, verbose: bool = False) -> dict[str, Path]:
+    """Run both fixed workloads with one protocol and one frozen model.
+
+    The current-result pointer is published only after both suites finish.
+    An interrupted attempt keeps its partial logs without replacing a valid run.
+    """
+    workloads = _standard_workloads()
+    for manifest, queries in workloads.values():
+        if not manifest.is_file() or not list(queries.glob("*.sql")):
+            raise FileNotFoundError(f"Prepare the fixed workload first: {manifest}")
+    if json.loads(workloads["tpch"][0].read_text()).get("scale_factor") != 30:
+        raise ValueError("The current study requires TPC-H SF30")
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "protocol.json").write_text(json.dumps(PROTOCOL.snapshot(), indent=2))
+    frozen_model = output / "model.json"
+    frozen_model.write_bytes((ROOT / "configs/model.json").read_bytes())
+    runs = {}
+    for name, (manifest, queries) in workloads.items():
+        runs[name] = run_suite(manifest, queries, output / name,
+            strategies=PROTOCOL.strategies, repeats=PROTOCOL.repeats,
+            warmups=PROTOCOL.warmups, threads=PROTOCOL.threads,
+            memory_mib=PROTOCOL.memory_mib, timeout=PROTOCOL.timeout_seconds,
+            seed=PROTOCOL.seed, model=frozen_model, verbose=verbose)
+    # A stable pointer gives the single notebook one current experiment to read.
+    pointer = ROOT / "results/current.json"
+    temporary = pointer.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps({"protocol_sha256": PROTOCOL.signature(),
+                                     "runs": {name: str(path) for name, path in runs.items()}},
+                                    indent=2))
+    temporary.replace(pointer)
+    return runs
+
+
+def current_results() -> dict[str, Path]:
+    """Reject stale results instead of showing numbers from another protocol/model."""
+    pointer = ROOT / "results/current.json"
+    if not pointer.is_file():
+        raise FileNotFoundError("Run pfbench run-standard before reading current results")
+    published = json.loads(pointer.read_text())
+    if published["protocol_sha256"] != PROTOCOL.signature():
+        raise ValueError("The measurement protocol changed. Run a new standard experiment")
+    runs = {name: Path(path) for name, path in published["runs"].items()}
+    if set(runs) != set(_standard_workloads()):
+        raise ValueError("Current results must contain both fixed workloads")
+    for name, (manifest, _) in _standard_workloads().items():
+        metadata = json.loads((runs[name] / "experiment.json").read_text())
+        declared = metadata["measurement_protocol"]
+        if not declared["matches_declared"] or declared["declared_sha256"] != PROTOCOL.signature():
+            raise ValueError(f"Nonstandard measurement protocol: {name}")
+        actual = (metadata["repeats"], metadata["warmups"], metadata["threads"],
+                  metadata["memory_mib"], metadata["timeout_seconds"], metadata["seed"],
+                  tuple(metadata["strategies"]))
+        expected = (PROTOCOL.repeats, PROTOCOL.warmups, PROTOCOL.threads,
+                    PROTOCOL.memory_mib, PROTOCOL.timeout_seconds, PROTOCOL.seed,
+                    PROTOCOL.strategies)
+        if actual != expected:
+            raise ValueError(f"Different actual measurement parameters: {name}")
+        if metadata["model_sha256"] != sha256(ROOT / "configs/model.json"):
+            raise ValueError(f"The current model differs from the measured model: {name}")
+        if metadata["manifest_sha256"] != sha256(manifest):
+            raise ValueError(f"The dataset manifest changed: {name}")
+    return runs

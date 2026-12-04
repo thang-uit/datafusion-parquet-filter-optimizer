@@ -1,0 +1,13 @@
+{
+  "name": "fixed-15-v1",
+  "repeats": 15,
+  "warmups": 1,
+  "threads": 4,
+  "memory_mib": 4096,
+  "timeout_seconds": 180,
+  "seed": 42,
+  "strategies": ["default", "adaptive", "batched"],
+  "bootstrap_resamples": 2000,
+  "bootstrap_confidence": 0.95,
+  "practical_gain_fraction": 0.05
+}

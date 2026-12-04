@@ -11,51 +11,25 @@ khoảng ước lượng tỷ lệ giữ lại và chính sách chọn chiến l
 `datafusion-filter` cung cấp `PhysicalOptimizerRule` chạy sau các quy tắc mặc định.
 Đầu vào dùng pushdown=false. Quy tắc chỉ bật thêm lọc trong `ParquetSource` khi
 ước lượng đủ lợi ích. Chỉ cơ chế exact-filter của upstream mới được loại bộ lọc lặp phía sau. Không
-tắt một bộ lọc mà upstream đã xác nhận exact và có thể đã bỏ residual. Bản v4
+tắt một bộ lọc mà upstream đã xác nhận exact và có thể đã bỏ residual. Bộ lựa chọn
 đồng thời chọn kích thước lô đọc và chỉ tăng ghép lô cho đầu ra lọc thưa.
 
 `bench-cli` tạo session mới, đăng ký bảng, thực thi từng câu SQL và xuất JSON.
 `pfbench` chuẩn bị dữ liệu, chạy các worker tuần tự và kiểm tra kết quả. Notebook
 gọi các hàm này, không chứa bản sao thuật toán.
 
-## Mô hình lấy mẫu ban đầu (v3)
+## Bộ lọc tĩnh
 
-Đọc metadata để ước lượng byte chưa nén của các cột lọc và cột đầu ra còn lại.
-Với kiểu nguyên thủy, chi phí dùng `max(byte Parquet chưa nén, số dòng × độ rộng
-kiểu Arrow)`. Parquet chưa nén vẫn có dictionary/RLE nên chưa phải kích thước
-mảng Arrow. Đại lượng này là proxy công việc CPU, không phải byte đọc đĩa.
-Lấy tối đa 3 cửa sổ ở các row group cách nhau, 2048 dòng/cửa sổ. Ngân sách mặc
-định giới hạn 64 tệp và 32 MiB tổng dung lượng column chunk nén của nhóm mẫu.
-Giới hạn số dòng không có nghĩa lượng IO đúng bằng số dòng đó: có thể phải đọc
-cả trang/chunk. Hệ thống từ chối probe nếu ngân sách metadata vượt giới hạn.
+Ước lượng từ metadata trước. NULL dùng số đếm, khóa nguyên dùng giả định miền
+khóa đều, thời gian dùng nội suy khi các khoảng min/max có dấu hiệu cục bộ.
+Thống kê không phù hợp thì cân nhắc một pilot 512 dòng tại nhóm hàng đủ điều
+kiện gần giữa tệp. Pilot chỉ giải mã cột lọc và có ngân sách chunk nén.
 
-Mẫu đo tỷ lệ TRUE (NULL bị loại), số lần mặt nạ đổi trạng thái, chi phí giải mã
-và đánh giá biểu thức. Wilson upper bound làm ước lượng tỷ lệ giữ lại bảo thủ hơn.
-Mẫu là cửa sổ liên tiếp nên không có đảm bảo IID hoặc đại diện toàn bộ dữ liệu.
-
-Chi phí dự đoán gồm giải mã cột lọc, giải mã payload, đánh giá điều kiện, quản lý
-selection và chi phí probe. Mô hình có penalty cho các dòng còn lại rải rác.
-Mặt nạ mẫu được xấp xỉ bằng mô hình chuyển trạng thái bậc một: tỷ lệ giữ lại và
-xác suất từ dòng bị loại sang dòng được giữ. Từ đó dự báo xác suất một block
-công việc chứa ít nhất một dòng cần lấy. Điều này phân biệt đoạn khớp ngắn với
-đoạn dài tốt hơn penalty tuyến tính theo số lần đổi trạng thái. Block 1024 dòng
-là tham số của mô hình, không phải khẳng định kích thước trang Parquet thực tế.
-Mẫu liên tiếp và xấp xỉ Markov vẫn có thể sai, cần công bố cả regression.
-
-Các hệ số mặc định là giả định nghiên cứu, phải hiệu chỉnh trên tập train và
-đánh giá trên tập holdout. Không coi các thời gian dự đoán là profiler chính xác.
-
-Đoạn probe nhỏ có fixed overhead nên suy rộng tốc độ giải mã sang toàn tệp có
-thể lệch. Tốc độ dùng trong dự báo được chặn bởi hệ số hiệu chỉnh
-`decode_ns_per_byte`. Trước khi lấy mẫu, metadata phải cho thấy lợi ích tốt nhất
-có thể bù chi phí selection và ngưỡng probe. Cần kiểm tra riêng sai số mô hình,
-không chỉ số query thắng.
-
-Chi phí xử lý theo dòng được chia theo số phân vùng quét có thể hoạt động,
-nhưng thời gian wall của pha lấy mẫu được cộng riêng vì nó nằm trước thực thi.
-Các cửa sổ mẫu được đọc bằng scoped worker, tối đa ba worker và không vượt số
-phân vùng quét. Không giảm số cửa sổ để tạo speedup. Ngân sách IO là tổng của
-các cửa sổ, không phải ngân sách riêng cho từng worker.
+Mô hình so sánh công việc giải mã, đánh giá điều kiện, quản lý selection và
+residual cần thiết. Các dòng còn lại rải rác có thể chạm nhiều block giải mã.
+Chi phí pilot và metadata được tính vào quyết định và thời gian đo thực tế.
+Chỉ bật reader filter khi lợi ích dự báo vượt biên an toàn 10%. Mẫu không được
+quyết định đáp án hoặc dùng để bỏ điều kiện SQL.
 
 ## Bộ lọc động từ hash join
 
@@ -90,35 +64,22 @@ liệu Arrow tổng hợp riêng. Chúng không tự sửa mô hình. Kết qu�
 microbenchmark và truy vấn đầy đủ cho thấy không thể coi một hệ số ns/dòng là
 hằng số đúng trên mọi dữ liệu. Các hệ số hiện tại vẫn là hệ số phát triển.
 
-Bản v3 được chỉnh trên SF0.1/SF1 và Taxi 2025-01, khóa ở commit `0f4d97c` trước
-khi đo SF30 và Taxi 2025-02. Bản v4 tiếp tục được phát triển sau khi đã xem hai
-workload này. Vì vậy, đo lại SF30 và tháng 02 chỉ là kiểm chứng trên workload
-đã biết, không còn là đánh giá độc lập cho v4.
+## Chọn lô và tính đúng
 
-## Thay đổi trong v4
+`batch::resize_batches()` chọn số dòng theo working set và độ rộng kiểu Arrow,
+đặt `FileScanConfig.batch_size`. Chỉ tăng ghép lô của FilterExec khi tỷ lệ giữ
+lại tĩnh dự báo không quá 25%. Đầu ra dày giữ buffering chuẩn để tránh sao chép dư.
 
-Xem [thiết kế v4](optimizer-v4.md) cho các giả định và đường thực thi chi tiết.
-Các khác biệt so với phần mô hình ban đầu ở trên:
+Khi bật lọc tĩnh, gọi `FilterPushdown` pha Pre và `ProjectionPushdown` của
+DataFusion. Chỉ upstream xác nhận exact mới được loại residual lặp phía sau.
+Không xóa bộ lọc theo tỷ lệ khớp của pilot.
 
-- Thử metadata trước. Dùng số NULL, ước lượng miền khóa nguyên, hoặc nội suy
-  thời gian khi các khoảng min/max có dấu hiệu cục bộ. Không coi phân bố đều
-  hoặc tính cục bộ là thông tin chính xác về đáp án.
-- Nếu cần pilot, mặc định lấy một cửa sổ 512 dòng, không còn ba cửa sổ 2048 dòng.
-  Cổng lợi ích tính cả dung lượng chunk nén dự định đọc. Cửa sổ nhỏ giảm overhead
-  nhưng có thể kém đại diện, nên đây là đánh đổi cần đánh giá.
-- Quản lý selection gồm chi phí từ bitmap 64 bit và ranh giới các run sống sót.
-- Khi bật reader filter tĩnh, gọi lại `FilterPushdown` pha Pre và
-  `ProjectionPushdown`. Chỉ upstream xác nhận exact mới được loại residual.
-- Đặt `FileScanConfig.batch_size` theo working set, cap 32768 dòng trong model.
-  Chỉ tăng mục tiêu ghép lô của `FilterExec` khi tỷ lệ giữ lại tĩnh dự báo
-  không quá 25%. Giữ buffering chuẩn cho đầu ra dày để tránh sao chép dư.
-- Nhận diện dynamic filter trong AND qua expression ID. Phạm vi ước lượng
-  vẫn giới hạn ở pipeline hỗ trợ và join một khóa, không dựa vào tên query.
+Quy trình đo chính dùng một model, một notebook và một tiêu chuẩn từ
+`configs/experiment.json`. DataFusion gốc, bộ lựa chọn và đối chứng batch dùng
+cùng binary. Bộ dữ liệu không được dùng làm tên điều kiện trong chính sách chọn.
 
-Tất cả chi phí metadata, pilot và thay đổi kế hoạch nằm trong thời gian truy
-vấn. Đối chứng `batched` chỉ đặt session batch size 32768 trên DataFusion gốc,
-để tách cải thiện do lô khỏi cải thiện do vị trí lọc. Đối chứng `previous`
-chạy lại binary v3 đã lưu, có SHA256 riêng.
+SF30 và Taxi tháng 02 đã được dùng trong phát triển, nên đo lại chúng chưa là
+kiểm chứng độc lập. Giữ các giả định phân bố và hệ số trong `configs/model.json`.
 
 ## Giới hạn và tính đúng
 

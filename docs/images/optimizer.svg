@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 590" role="img" aria-labelledby="title desc">
-<title id="title">Kiến trúc bộ tối ưu Parquet v4</title>
+<title id="title">Kiến trúc bộ tối ưu Parquet hiện hành</title>
 <desc id="desc">Quy tắc mở rộng kế hoạch vật lý dùng metadata hoặc mẫu có ngân sách cho lọc tĩnh, thống kê join cho lọc động. Mô hình chọn vị trí lọc. Lô đọc được chọn riêng theo working set. Mọi chi phí lựa chọn được tính vào thời gian truy vấn.</desc>
 <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="#64748b"/></marker></defs>
 <rect width="1080" height="590" fill="#fff"/>
 <g font-family="DejaVu Sans,Arial,sans-serif" fill="#1e293b">
-<text x="28" y="35" font-size="23" font-weight="700">Bộ tối ưu v4 · API mở rộng kế hoạch vật lý</text>
+<text x="28" y="35" font-size="23" font-weight="700">Bộ tối ưu hiện hành · API mở rộng kế hoạch vật lý</text>
 <g stroke="#cbd5e1" fill="#f8fafc">
 <rect x="28" y="65" width="180" height="65" rx="8"/>
 <rect x="258" y="65" width="235" height="65" rx="8"/>
@@ -13,7 +13,7 @@
 </g>
 <g text-anchor="middle" font-size="17" font-weight="700">
 <text x="118" y="93">SQL giữ nguyên</text><text x="375" y="93">Physical plan gốc</text>
-<text x="658" y="93">Quy tắc v4</text><text x="937" y="93">Thực thi và trả kết quả</text>
+<text x="658" y="93">Quy tắc hiện hành</text><text x="937" y="93">Thực thi và trả kết quả</text>
 </g>
 <g text-anchor="middle" font-size="13" fill="#475569">
 <text x="118" y="115">TPC-H SF30 / Taxi</text><text x="375" y="115">DataFusion 56.0.0</text>
@@ -23,7 +23,7 @@
 <path d="M208 97H250"/><path d="M493 97H535"/><path d="M773 97H815"/>
 </g>
 <rect x="28" y="161" width="1024" height="365" rx="12" fill="#faf9ff" stroke="#c4b5fd"/>
-<text x="48" y="192" font-size="17" font-weight="700" fill="#6d28d9">Bên trong quy tắc v4</text>
+<text x="48" y="192" font-size="17" font-weight="700" fill="#6d28d9">Bên trong quy tắc hiện hành</text>
 <rect x="48" y="211" width="303" height="108" rx="8" fill="#ede9fe"/>
 <text x="64" y="238" font-size="16" font-weight="700">A. Điều kiện tĩnh từ SQL</text>
 <text x="64" y="263" font-size="13">Ước lượng từ metadata trước</text>
