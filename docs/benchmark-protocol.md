@@ -1,14 +1,16 @@
 # Quy trình thực nghiệm
 
-- Tất cả phương án DataFusion dùng cùng executable release, cùng dependency và
-  cấu hình tài nguyên. `default` giữ nguyên mặc định của release, `on`/`off`
+- `default`, `adaptive` và `batched` dùng cùng executable release, dependency
+  và cấu hình tài nguyên. `previous` gọi binary v3 đã lưu riêng, có checksum. `default` giữ nguyên mặc định của release, `on`/`off`
   chỉ thay pushdown, `adaptive` thêm quy tắc của dự án.
 - TPC-H SQL lấy từ tag 56.0.0, đủ Q1–Q22, có provenance và checksum. Q15 chạy cả
   CREATE VIEW, SELECT và DROP VIEW, không bị bỏ qua.
 - TPC-H data dùng DuckDB 2.0.1 tpch/dbgen và export cùng một bản Parquet ZSTD,
   131072 dòng/row group yêu cầu. Scale 0.1 chỉ kiểm tra phát triển. Chính thức
   kiểm chứng đã chạy SF30, đây không phải kết quả TPC được audit.
-- Taxi dùng nguyên tệp Yellow Taxi 2025-01 để phát triển và 2025-02 để kiểm chứng.
+- V3 dùng nguyên tệp Yellow Taxi 2025-01 để phát triển và 2025-02 để kiểm chứng.
+  V4 đã dùng cả SF30 và tháng 02 trong phát triển, nên không gọi chúng là holdout
+  độc lập cho v4. Mỗi phiên bản khóa mã/model trước đợt đo lặp của chính nó.
   Dữ liệu tháng được khóa bằng SHA256. SQL Taxi do dự án định nghĩa, không tuyên
   bố là bộ truy vấn chuẩn của TLC. Hai mẫu lọc thời gian đổi tháng theo tệp dữ liệu,
   giữ nguyên ngày/giờ. Mẫu gốc và bản đã gắn tháng có checksum riêng. Đợt giữ literal
@@ -59,3 +61,16 @@ của container. Đối chứng chính của thuật toán vẫn là các cấu 
 
 Mục tiêu: nhanh hơn upstream stable ở một nhóm truy vấn có thể tái lập và công
 bố cả regression. Mục tiêu không phải một lời cam kết chưa được đo.
+
+## Đợt v4 cố định SF30
+
+Mã thực thi/model khóa ở commit `9491cd6`. TPC-H giữ nguyên SF30, 22 SQL, 4 threads,
+4096 MiB, 7 lượt chính và 1 warmup cho mỗi phương án. Taxi giữ nguyên tháng
+2025-02, 12 SQL, 4 threads, 1024 MiB, 15 lượt chính và 1 warmup. Không sinh hoặc
+chuyển đổi lại Parquet. Hai đợt chạy tuần tự, giữ đủ `default`, `previous`,
+`adaptive`, `batched` để kiểm tra cả lợi ích lẫn regression.
+
+Ngưỡng cải thiện thực tiễn là giảm ít nhất 5% thời gian và khoảng bootstrap
+của speedup nằm trên 1. Đây là quy tắc trình bày đã công bố trước đợt đo, không
+phải khẳng định ý nghĩa thống kê trên một tập workload được lấy mẫu ngẫu nhiên.
+Số câu có trung vị thấp hơn và số câu vượt ngưỡng này được báo cáo riêng.

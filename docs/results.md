@@ -1,4 +1,7 @@
-# Kết quả kiểm chứng ngày 04/12/2026
+# Kết quả lịch sử v3 · ngày 04/12/2026
+
+> Bản v3, khóa trước khi xem SF30 và Taxi tháng 02. Bản v4 tiếp tục phát triển
+> sau đó, dùng notebook 03 và có kết quả riêng. Không trộn các đợt đo.
 
 Mô hình đã cải thiện thời gian một số truy vấn so với **DataFusion 56.0.0 nguyên
 bản**, là stable mới nhất được kiểm tra ở mốc này. Đây là kết quả thực đo trên

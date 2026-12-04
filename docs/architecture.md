@@ -10,14 +10,15 @@ khoảng ước lượng tỷ lệ giữ lại và chính sách chọn chiến l
 
 `datafusion-filter` cung cấp `PhysicalOptimizerRule` chạy sau các quy tắc mặc định.
 Đầu vào dùng pushdown=false. Quy tắc chỉ bật thêm lọc trong `ParquetSource` khi
-ước lượng đủ lợi ích. Bộ lọc bắt buộc ở phía sau vẫn được giữ. Không tắt một bộ
-lọc mà upstream đã xác nhận exact và có thể đã bỏ residual.
+ước lượng đủ lợi ích. Chỉ cơ chế exact-filter của upstream mới được loại bộ lọc lặp phía sau. Không
+tắt một bộ lọc mà upstream đã xác nhận exact và có thể đã bỏ residual. Bản v4
+đồng thời chọn kích thước lô đọc và chỉ tăng ghép lô cho đầu ra lọc thưa.
 
 `bench-cli` tạo session mới, đăng ký bảng, thực thi từng câu SQL và xuất JSON.
 `pfbench` chuẩn bị dữ liệu, chạy các worker tuần tự và kiểm tra kết quả. Notebook
 gọi các hàm này, không chứa bản sao thuật toán.
 
-## Mô hình ban đầu
+## Mô hình lấy mẫu ban đầu (v3)
 
 Đọc metadata để ước lượng byte chưa nén của các cột lọc và cột đầu ra còn lại.
 Với kiểu nguyên thủy, chi phí dùng `max(byte Parquet chưa nén, số dòng × độ rộng
@@ -89,10 +90,35 @@ liệu Arrow tổng hợp riêng. Chúng không tự sửa mô hình. Kết qu�
 microbenchmark và truy vấn đầy đủ cho thấy không thể coi một hệ số ns/dòng là
 hằng số đúng trên mọi dữ liệu. Các hệ số hiện tại vẫn là hệ số phát triển.
 
-Các hệ số mặc định được chỉnh trong giai đoạn phát triển trên SF0.1/SF1 và Taxi
-2025-01. Kết quả trên các dữ liệu này là **kết quả phát triển**, không phải kiểm
-chứng độc lập. Mô hình đã được khóa ở commit `0f4d97c` trước khi đo SF30 và Taxi
-2025-02. Thay đổi sau đó chỉ hoàn thiện lớp thực nghiệm và trình bày kết quả.
+Bản v3 được chỉnh trên SF0.1/SF1 và Taxi 2025-01, khóa ở commit `0f4d97c` trước
+khi đo SF30 và Taxi 2025-02. Bản v4 tiếp tục được phát triển sau khi đã xem hai
+workload này. Vì vậy, đo lại SF30 và tháng 02 chỉ là kiểm chứng trên workload
+đã biết, không còn là đánh giá độc lập cho v4.
+
+## Thay đổi trong v4
+
+Xem [thiết kế v4](optimizer-v4.md) cho các giả định và đường thực thi chi tiết.
+Các khác biệt so với phần mô hình ban đầu ở trên:
+
+- Thử metadata trước. Dùng số NULL, ước lượng miền khóa nguyên, hoặc nội suy
+  thời gian khi các khoảng min/max có dấu hiệu cục bộ. Không coi phân bố đều
+  hoặc tính cục bộ là thông tin chính xác về đáp án.
+- Nếu cần pilot, mặc định lấy một cửa sổ 512 dòng, không còn ba cửa sổ 2048 dòng.
+  Cổng lợi ích tính cả dung lượng chunk nén dự định đọc. Cửa sổ nhỏ giảm overhead
+  nhưng có thể kém đại diện, nên đây là đánh đổi cần đánh giá.
+- Quản lý selection gồm chi phí từ bitmap 64 bit và ranh giới các run sống sót.
+- Khi bật reader filter tĩnh, gọi lại `FilterPushdown` pha Pre và
+  `ProjectionPushdown`. Chỉ upstream xác nhận exact mới được loại residual.
+- Đặt `FileScanConfig.batch_size` theo working set, cap 32768 dòng trong model.
+  Chỉ tăng mục tiêu ghép lô của `FilterExec` khi tỷ lệ giữ lại tĩnh dự báo
+  không quá 25%. Giữ buffering chuẩn cho đầu ra dày để tránh sao chép dư.
+- Nhận diện dynamic filter trong AND qua expression ID. Phạm vi ước lượng
+  vẫn giới hạn ở pipeline hỗ trợ và join một khóa, không dựa vào tên query.
+
+Tất cả chi phí metadata, pilot và thay đổi kế hoạch nằm trong thời gian truy
+vấn. Đối chứng `batched` chỉ đặt session batch size 32768 trên DataFusion gốc,
+để tách cải thiện do lô khỏi cải thiện do vị trí lọc. Đối chứng `previous`
+chạy lại binary v3 đã lưu, có SHA256 riêng.
 
 ## Giới hạn và tính đúng
 

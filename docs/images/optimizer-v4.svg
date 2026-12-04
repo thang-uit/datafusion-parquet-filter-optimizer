@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 590" role="img" aria-labelledby="title desc">
+<title id="title">Kiến trúc bộ tối ưu Parquet v4</title>
+<desc id="desc">Quy tắc mở rộng kế hoạch vật lý dùng metadata hoặc mẫu có ngân sách cho lọc tĩnh, thống kê join cho lọc động. Mô hình chọn vị trí lọc. Lô đọc được chọn riêng theo working set. Mọi chi phí lựa chọn được tính vào thời gian truy vấn.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="#64748b"/></marker></defs>
+<rect width="1080" height="590" fill="#fff"/>
+<g font-family="DejaVu Sans,Arial,sans-serif" fill="#1e293b">
+<text x="28" y="35" font-size="23" font-weight="700">Bộ tối ưu v4 · API mở rộng kế hoạch vật lý</text>
+<g stroke="#cbd5e1" fill="#f8fafc">
+<rect x="28" y="65" width="180" height="65" rx="8"/>
+<rect x="258" y="65" width="235" height="65" rx="8"/>
+<rect x="543" y="65" width="230" height="65" rx="8" fill="#ede9fe" stroke="#8b5cf6"/>
+<rect x="823" y="65" width="229" height="65" rx="8" fill="#e0f2f1" stroke="#008c95"/>
+</g>
+<g text-anchor="middle" font-size="17" font-weight="700">
+<text x="118" y="93">SQL giữ nguyên</text><text x="375" y="93">Physical plan gốc</text>
+<text x="658" y="93">Quy tắc v4</text><text x="937" y="93">Thực thi và trả kết quả</text>
+</g>
+<g text-anchor="middle" font-size="13" fill="#475569">
+<text x="118" y="115">TPC-H SF30 / Taxi</text><text x="375" y="115">DataFusion 56.0.0</text>
+<text x="658" y="115">PhysicalOptimizerRule</text><text x="937" y="115">Reader, filter, aggregate, join</text>
+</g>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arr)">
+<path d="M208 97H250"/><path d="M493 97H535"/><path d="M773 97H815"/>
+</g>
+<rect x="28" y="161" width="1024" height="365" rx="12" fill="#faf9ff" stroke="#c4b5fd"/>
+<text x="48" y="192" font-size="17" font-weight="700" fill="#6d28d9">Bên trong quy tắc v4</text>
+<rect x="48" y="211" width="303" height="108" rx="8" fill="#ede9fe"/>
+<text x="64" y="238" font-size="16" font-weight="700">A. Điều kiện tĩnh từ SQL</text>
+<text x="64" y="263" font-size="13">Ước lượng từ metadata trước</text>
+<text x="64" y="285" font-size="13">Thiếu thông tin: cân nhắc pilot 512 dòng</text>
+<text x="64" y="307" font-size="12" fill="#64748b">Tính cả chi phí chunk cần đọc khi lấy mẫu</text>
+<rect x="48" y="337" width="303" height="85" rx="8" fill="#e0f2f1"/>
+<text x="64" y="364" font-size="16" font-weight="700">B. Bộ lọc động từ hash join</text>
+<text x="64" y="389" font-size="13">Ghép expression ID, lấy thống kê join</text>
+<text x="64" y="410" font-size="12" fill="#64748b">Không chạy query trước để chọn câu thắng</text>
+<rect x="414" y="244" width="257" height="157" rx="8" fill="#7c3aed"/>
+<g text-anchor="middle" fill="white">
+<text x="542" y="273" font-size="17" font-weight="700">So sánh chi phí dự báo</text>
+<text x="542" y="301" font-size="13">Giải mã + đánh giá điều kiện</text>
+<text x="542" y="324" font-size="13">Payload + selection + residual</text>
+<text x="542" y="347" font-size="13">Lấy mẫu / metadata + biên an toàn</text>
+<text x="542" y="380" font-size="13" font-weight="700">Có đủ lợi ích để bật lọc sớm?</text>
+</g>
+<rect x="734" y="214" width="293" height="88" rx="8" fill="#e0f2f1" stroke="#008c95"/>
+<text x="750" y="241" font-size="16" font-weight="700">Bật lọc trong reader</text>
+<text x="750" y="265" font-size="13">Upstream xác nhận exact mới được</text>
+<text x="750" y="286" font-size="13">loại residual lặp phía sau</text>
+<rect x="734" y="337" width="293" height="77" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+<text x="750" y="365" font-size="16" font-weight="700">Giữ vị trí lọc mặc định</text>
+<text x="750" y="391" font-size="13">Thiếu thông tin hoặc lợi ích không đủ</text>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arr)">
+<path d="M351 265H382V306H406"/><path d="M351 379H382V345H406"/>
+<path d="M671 298H703V258H726"/><path d="M671 347H703V375H726"/>
+</g>
+<rect x="48" y="445" width="979" height="58" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="64" y="468" font-size="14" font-weight="700">Lựa chọn lô là bước riêng: FileScanConfig.batch_size theo working set, cap 32K</text>
+<text x="64" y="490" font-size="13">Chỉ tăng ghép lô FilterExec cho đầu ra thưa. Đầu ra dày giữ buffering của upstream để tránh sao chép dư.</text>
+<text x="28" y="553" font-size="14" font-weight="700">Giữ đủ điều kiện SQL và điều kiện nối. Ước lượng chỉ chọn cách chạy, không quyết định đáp án.</text>
+<text x="28" y="576" font-size="13" fill="#64748b">Mọi chi phí lựa chọn nằm trong thời gian đo. Các ước lượng phân bố và working set vẫn có thể sai.</text>
+</g></svg>

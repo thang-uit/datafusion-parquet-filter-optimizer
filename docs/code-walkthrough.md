@@ -14,7 +14,8 @@ DuckDB/PostgreSQL. Timeout và Interrupt ngắt process. Kết quả, kế hoạ
 ## 2. Chỗ nhúng vào DataFusion
 
 `run()` trong `crates/bench-cli/src/main.rs` tạo `SessionContext`, đăng ký các
-bảng Parquet và chạy nguyên SQL. Tất cả cấu hình DataFusion dùng chung binary.
+bảng Parquet và chạy nguyên SQL. `default`, `adaptive` và `batched` dùng chung binary. `previous` là ngoại lệ
+có chủ đích, gọi binary v3 đã lưu riêng và ghi checksum vào metadata.
 Chỉ `adaptive` đăng ký thêm:
 
 ```rust
@@ -28,8 +29,8 @@ Không cần fork hay sửa source DataFusion để đăng ký quy tắc này.
 
 ## 3. Trước hết kiểm tra có thể can thiệp an toàn không
 
-`FilterOptimizer::optimize()` giữ nguyên nguồn không phải Parquet local, scan
-có LIMIT và các biểu thức chưa hỗ trợ. Nếu upstream đã dùng exact filter,
+`FilterOptimizer::optimize()` không đổi vị trí lọc cho nguồn không phải Parquet
+local, scan có LIMIT và biểu thức chưa hỗ trợ. Lựa chọn lô đọc là bước riêng. Nếu upstream đã dùng exact filter,
 quy tắc cũng không tắt nó vì bộ lọc SQL phía sau có thể đã được loại bỏ.
 
 Nhánh nghiên cứu bắt đầu từ `pushdown_filters=false`. Khi quyết định bật, chỉ
@@ -37,7 +38,7 @@ thay `source.clone().with_pushdown_filters(true)`. Điều kiện SQL và điề
 nối bắt buộc vẫn còn, nên ước lượng sai có thể làm chậm hơn nhưng không được
 làm thay đổi đáp án.
 
-## 4. Nhánh A: điều kiện lọc đã biết từ SQL
+## 4. Nhánh A: điều kiện lọc đã biết từ SQL (v4)
 
 `probe()` trong `probe.rs` thực hiện:
 
@@ -45,14 +46,19 @@ làm thay đổi đáp án.
    còn có thể chứa dữ liệu phù hợp.
 2. Cộng dung lượng chưa nén của cột lọc và payload. Payload là các cột cần đọc
    ngoài cột dùng để kiểm tra điều kiện.
-3. Bỏ qua lấy mẫu nếu scan nhỏ hoặc lợi ích tốt nhất không đủ bù chi phí probe.
-4. Đọc tối đa ba cửa sổ, mỗi cửa sổ 2048 dòng, chỉ giải mã các cột lọc.
-5. Đánh giá cùng biểu thức vật lý trên mẫu. TRUE được giữ, FALSE và NULL bị loại.
-6. Ghi tỷ lệ giữ lại, mức rải rác của các dòng sống sót và chi phí lấy mẫu.
+3. Thử ước lượng từ metadata NULL, miền khóa nguyên hoặc thời gian có kiểm tra
+   locality. Những ước lượng phân bố là giả thuyết chi phí, không thay đáp án SQL.
+4. Bỏ qua pilot nếu scan nhỏ hoặc lợi ích tốt nhất không đủ bù chi phí chunk
+   nén cần đọc, overhead cố định và biên an toàn.
+5. Nếu cần, đọc một cửa sổ 512 dòng theo cấu hình v4, chỉ giải mã cột lọc.
+   Đánh giá cùng biểu thức vật lý. TRUE được giữ, FALSE và NULL bị loại.
+6. Ghi nguồn ước lượng, tỷ lệ giữ lại, mức rải rác và chi phí lựa chọn. Metadata
+   không đọc mẫu phải được phân biệt với mẫu có tỷ lệ khớp bằng không.
 
-Các cửa sổ được đọc song song trong giới hạn worker của scan. `std::thread::scope`
-đảm bảo các worker đã kết thúc trước khi hàm trả về. Probe vẫn là một pha phải
-trả chi phí wall trước khi chạy truy vấn. Mô hình chia công việc scan theo mức
+Khi cấu hình nhiều cửa sổ, các cửa sổ được đọc song song trong giới hạn worker
+của scan. `std::thread::scope` đảm bảo worker đã kết thúc trước khi hàm trả về.
+V4 mặc định chỉ có một cửa sổ. Probe vẫn là một pha phải trả chi phí wall trước
+khi chạy truy vấn. Mô hình chia công việc scan theo mức
 song song rồi mới cộng thời gian probe, không cộng lẫn hai loại đại lượng.
 
 `choose()` trong `crates/filter-cost/src/lib.rs` so sánh hai ước lượng:
@@ -60,10 +66,11 @@ song song rồi mới cộng thời gian probe, không cộng lẫn hai loại �
 ```text
 Lọc sau đọc = giải mã cột lọc + giải mã toàn payload + đánh giá điều kiện
 Lọc khi đọc = giải mã cột lọc + payload chọn lọc + đánh giá điều kiện
-             + kiểm tra residual trên dòng còn lại + selection + chi phí probe
+             + residual nếu chưa exact + selection + chi phí probe
 ```
 
-Tỷ lệ giữ lại dùng cận trên Wilson. Các dòng sống sót rải rác làm tăng chi phí
+Đường lấy mẫu dùng cận trên Wilson cho tỷ lệ giữ lại. Đường metadata ghi rõ
+giả định nội suy hoặc miền khóa. Các dòng sống sót rải rác làm tăng chi phí
 payload dự báo. Mô hình mask chuyển trạng thái dự báo tỷ lệ block công việc
 có ít nhất một dòng cần lấy. Đoạn khớp ngắn vẫn có thể chạm hầu hết các block,
 khác với các đoạn dài liên tiếp. Block là proxy hiệu chỉnh, không phải trang
@@ -92,7 +99,23 @@ Số dòng và tỷ lệ nêu trên là **ước lượng**. Khóa trùng, miề
 thống kê thiếu hoặc filter được truyền qua nhiều toán tử đều có thể gây sai số.
 Đây là một nguyên nhân cần ghi cả regression, không chỉ các câu nhanh hơn.
 
-## 6. Kiểm chứng và xem kết quả
+## 6. Dọn residual và chọn lô đọc
+
+`batch::resize_batches()` tính độ rộng cột Arrow được chiếu, chọn số dòng từ
+ngân sách working set rồi đặt `FileScanConfig.batch_size`. Chỉ thay hint của
+FileSource sẽ bị config ghi đè khi mở reader, nên có kiểm thử số lô thực tế.
+Nguồn rất nhỏ hoặc LIMIT nhỏ giữ nguyên cách đọc.
+
+Sau khi bật reader filter tĩnh, `FilterPushdown::new()` ở pha Pre và
+`ProjectionPushdown` của DataFusion dọn residual mà upstream xác nhận exact,
+đồng thời giữ đúng ánh xạ cột. Mẫu không được dùng để xóa điều kiện.
+
+`filter_batch_rows()` chỉ đề xuất tăng ghép lô khi tỷ lệ giữ lại tĩnh dự báo
+không quá 25%. Đầu ra dày giữ buffering upstream. Kéo nhiều dòng sống sót vào
+một lô lớn có thể phải sao chép gần toàn bộ dữ liệu và chậm hơn. Bản v4 kiểm tra
+riêng điểm này thay vì giả định lô càng lớn càng nhanh.
+
+## 7. Kiểm chứng và xem kết quả
 
 `validation.py` đối chiếu mọi lượt với DataFusion gốc, giữ số lần xuất hiện của
 dòng và NULL. Số nguyên và decimal cùng scale được so sánh chính xác. Sai khác
@@ -103,5 +126,5 @@ Tỷ số `default/adaptive > 1` nghĩa là nhanh hơn. Luôn đọc thêm chi p
 bảng trạng thái và kế hoạch trước khi giải thích nguyên nhân.
 
 Thời gian toàn bộ bao gồm đăng ký bảng, lập kế hoạch, lấy mẫu, quyết định và
-thực thi. Bảng dự báo không thay thế thời gian thực đo. Kết quả phát triển trên
-SF1 và Taxi tháng đã dùng chưa chứng minh khả năng tổng quát hóa.
+thực thi. Bảng dự báo không thay thế thời gian thực đo. SF30 và Taxi tháng 02 đã được xem khi phát triển v4. Đợt đo lặp trên chúng
+chưa chứng minh khả năng tổng quát hóa sang workload hoặc máy khác.

@@ -332,6 +332,79 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
     return stats
 
 
+def plot_latency_changes(folder: Path, title: str):
+    """Show signed savings and actual milliseconds, retaining failed queries.
+
+    Tiny differences disappear in grouped bars. This companion figure prints
+    both medians beside every query and never substitutes zero for missing data.
+    Intervals reuse the paired bootstrap of the measured repetition blocks.
+    """
+    stats = summary(folder)
+    times = stats.pivot(index="query", columns="strategy", values="median_ms")
+    queries = sorted(read_runs(folder)["query"].unique())
+    times = times.reindex(queries)
+    intervals = paired_speedups(folder).set_index("query").reindex(queries)
+    savings = 100 * (1 - 1 / intervals.speedup)
+    low = 100 * (1 - 1 / intervals.ci_low)
+    high = 100 * (1 - 1 / intervals.ci_high)
+    y = np.arange(len(queries))
+    fig, axis = plt.subplots(figsize=(14, max(5.8, 0.39 * len(queries) + 1.7)))
+    colors = [
+        "#BE185D" if value < 0 else "#7C3AED" if value >= 5 and lo > 1 else "#94A3B8"
+        for value, lo in zip(savings, intervals.ci_low, strict=True)
+    ]
+    axis.barh(y, savings, color=colors, height=0.58)
+    good = np.isfinite(low) & np.isfinite(high)
+    # Plot interval endpoints directly: a percentile interval need not be
+    # centered on the sample's ratio of medians.
+    center = (low + high) / 2
+    axis.errorbar(center[good], y[good], xerr=((high - low) / 2)[good],
+                  fmt="none", ecolor="#334155", capsize=2, linewidth=0.8)
+    axis.axvline(0, color="#475569", linewidth=1)
+    axis.axvline(5, color="#CBD5E1", linewidth=1, linestyle="--")
+    finite = pd.concat([savings, low, high]).dropna()
+    lower = min(-8.0, float(finite.min()) - 5) if not finite.empty else -8.0
+    upper = max(12.0, float(finite.max()) + 8) if not finite.empty else 12.0
+    axis.set_xlim(lower, upper)
+    for i, query in enumerate(queries):
+        value = savings.loc[query]
+        if np.isfinite(value):
+            endpoint = high.loc[query] if value >= 0 else low.loc[query]
+            # Keep the number outside the whisker, otherwise the confidence
+            # interval crosses the text and looks like a strikethrough.
+            edge = value
+            if np.isfinite(endpoint):
+                edge = max(value, endpoint) if value >= 0 else min(value, endpoint)
+            axis.text(edge + (0.6 if value >= 0 else -0.6), i, f"{value:+.2f}%",
+                      va="center", ha="left" if value >= 0 else "right", fontsize=10)
+        else:
+            axis.text(0.6, i, "Thiếu cặp đo hợp lệ", va="center", color="#BE185D", fontsize=10)
+        values = times.loc[query]
+        elapsed = [f"{values[s]:,.3f}" if s in values and pd.notna(values[s]) else "—"
+                   for s in ["default", "adaptive"]]
+        axis.text(1.02, i, " → ".join(elapsed), transform=axis.get_yaxis_transform(),
+                  va="center", color="#334155", fontsize=10, clip_on=False)
+    axis.text(1.02, 1.02, "Gốc → v4 (ms)", transform=axis.transAxes,
+              fontsize=11, fontweight="bold", color="#334155")
+    axis.set_yticks(y, [q.upper() for q in queries])
+    axis.invert_yaxis()
+    axis.set_xlabel("Giảm thời gian (%) · dương: nhanh hơn · âm: chậm hơn")
+    axis.grid(axis="x", color="#E2E8F0", linewidth=0.7)
+    axis.set_axisbelow(True)
+    fig.suptitle(title, x=0.07, ha="left", fontsize=18, fontweight="bold")
+    fig.text(0.07, 0.055,
+             "Tím: giảm ≥5% và CI tỷ số trên 1 · xám: mức giảm nhỏ hoặc chưa rõ · hồng: chậm hơn",
+             fontsize=10, color="#475569")
+    fig.text(0.07, 0.025,
+             "Trung vị thời gian thu đủ kết quả, gồm chi phí lựa chọn · CI bootstrap theo cặp 95% mang tính mô tả",
+             fontsize=9, color="#64748B")
+    fig.tight_layout(rect=(0, 0.09, 0.83, 0.94))
+    for suffix in ["png", "svg"]:
+        fig.savefig(folder / f"latency-changes.{suffix}", bbox_inches="tight")
+    display(fig)
+    plt.close(fig)
+
+
 def decision_table(folder: Path) -> pd.DataFrame:
     """Expose real observations, decisions, sampling cost, and fallback reasons."""
     rows = []
