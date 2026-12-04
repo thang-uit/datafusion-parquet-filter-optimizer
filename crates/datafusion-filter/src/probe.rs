@@ -1,9 +1,13 @@
 //! Bounded local Parquet probing. Samples are observations, never a correctness
 //! shortcut: every input row is still handled by the final execution plan.
 
+use crate::metadata_estimate::MetadataPredicate;
 use datafusion::physical_plan::metrics::ExecutionPlanMetricsSet;
 use datafusion::{
-    arrow::array::{Array, BooleanArray},
+    arrow::{
+        array::{Array, BooleanArray},
+        datatypes::SchemaRef,
+    },
     common::{DataFusionError, Result},
     physical_expr::{
         PhysicalExpr,
@@ -36,8 +40,8 @@ impl Default for ProbeBudget {
     fn default() -> Self {
         Self {
             max_files: 64,
-            groups: 3,
-            rows_per_group: 2048,
+            groups: 1,
+            rows_per_group: 512,
             max_compressed_bytes: 32 * 1024 * 1024,
         }
     }
@@ -53,6 +57,7 @@ pub fn probe(
     budget: &ProbeBudget,
     parameters: &CostParameters,
     scan_partitions: usize,
+    schema_hint: Option<SchemaRef>,
 ) -> Result<ScanFeatures> {
     let started = Instant::now();
     if files.is_empty()
@@ -74,11 +79,15 @@ pub fn probe(
     let mut payload_bytes = 0_u64;
     let mut groups = Vec::new();
     let mut metadata = Vec::new();
+    let mut metadata_matches = Some(0.0);
+    let mut metadata_kind = None;
     for (file_id, path) in files.iter().enumerate() {
         let reader = ParquetRecordBatchReaderBuilder::try_new(File::open(path)?)?;
         // Reject schema adaptation and nested/virtual columns in this first
         // version. Guessing index correspondence could corrupt the estimate.
         let schema = reader.schema();
+        let metadata_predicate = MetadataPredicate::from_expr(&predicate, schema);
+        metadata_kind = metadata_predicate.as_ref().map(|p| p.kind().to_owned());
         let filter_indices: BTreeSet<usize> = filter_names
             .iter()
             .map(|n| schema.index_of(n))
@@ -120,6 +129,9 @@ pub fn probe(
                 continue;
             }
             rows += group.num_rows() as u64;
+            metadata_matches = metadata_matches
+                .zip(metadata_predicate.as_ref().and_then(|p| p.matches(group)))
+                .map(|(sum, matched)| sum + matched);
             for &column in &required {
                 let encoded = group.column(column).uncompressed_size().max(0) as u64;
                 // Parquet's uncompressed_size is still ENCODED data. A column
@@ -161,13 +173,47 @@ pub fn probe(
     // payload saving is below selection management + the sampling budget floor.
     // This screen uses metadata already loaded above, never executes both plans.
     let parallelism = scan_partitions.min(groups.len()).max(1);
+    if let Some(matches) = metadata_matches {
+        return Ok(ScanFeatures {
+            rows,
+            parallelism,
+            filter_bytes,
+            payload_bytes,
+            sample_rows: 0,
+            sample_matches: 0,
+            transition_fraction: 0.0,
+            decode_ns_per_byte: parameters.decode_ns_per_byte,
+            predicate_ns_per_row: 1.0,
+            probe_ns: started.elapsed().as_nanos() as f64,
+            residual_filter_required: true,
+            metadata_keep_fraction: Some(matches / rows.max(1) as f64),
+            metadata_kind,
+        });
+    }
     let workers = parallelism as f64;
     let optimistic_saving = (payload_bytes as f64 * parameters.decode_ns_per_byte
-        - rows as f64 * parameters.selection_ns_per_row)
+        - rows as f64 * parameters.selection_ns_per_row / 64.0)
         / workers;
     let baseline_floor =
         (filter_bytes + payload_bytes) as f64 * parameters.decode_ns_per_byte / workers;
-    if optimistic_saving - parameters.minimum_probe_ns
+    // A tiny row limit still needs a compressed page/chunk. Charge that work
+    // before deciding to probe, rather than treating 512 rows as 512 cheap reads.
+    let planned_groups = budget.groups.min(groups.len());
+    let compressed_work: u64 = (0..planned_groups)
+        .map(|i| {
+            let index = if planned_groups == 1 {
+                groups.len() / 2
+            } else {
+                i * (groups.len() - 1) / (planned_groups - 1)
+            };
+            groups[index].3
+        })
+        .sum();
+    let probe_floor = parameters.minimum_probe_ns
+        + started.elapsed().as_nanos() as f64
+        + compressed_work as f64 * parameters.probe_ns_per_compressed_byte
+            / parallelism.min(planned_groups).max(1) as f64;
+    if optimistic_saving - probe_floor
         <= baseline_floor * parameters.minimum_gain_fraction.clamp(0.0, 1.0)
     {
         return Err(DataFusionError::Plan(
@@ -211,22 +257,29 @@ pub fn probe(
         decode_ns: u128,
         eval_ns: u128,
     }
-    let observe = |window: usize,
+    let observe = |_window: usize,
                    (file_id, group_id, group_rows, _): (usize, usize, usize, u64)|
      -> Result<Observation> {
         let mut observed = Observation::default();
         let (meta, required) = &metadata[file_id];
-        let options =
-            ArrowReaderMetadata::try_new(Arc::clone(meta), ArrowReaderOptions::default())?;
+        // Use the same logical Arrow types as DataFusion. In particular,
+        // Utf8View literals must not be evaluated against Utf8 sample arrays.
+        let mut reader_options = ArrowReaderOptions::default();
+        if let Some(schema) = &schema_hint {
+            reader_options = reader_options.with_schema(Arc::clone(schema));
+        }
+        let options = ArrowReaderMetadata::try_new(Arc::clone(meta), reader_options)?;
         let builder = ParquetRecordBatchReaderBuilder::new_with_metadata(
             File::open(&files[file_id])?,
             options,
         );
         let mask = ProjectionMask::roots(builder.parquet_schema(), required.iter().copied());
         let take = group_rows.min(budget.rows_per_group);
-        // Spread windows within groups as well, instead of always probing the
-        // first records (which can be sorted and systematically misleading).
-        let offset = (group_rows - take) * (window + 1) / (count + 1);
+        // Prefix windows avoid decoding/skipping the earlier pages merely to
+        // reach a pilot. Groups remain stratified across the file. Ordered or
+        // clustered prefixes can bias the prediction: this affects speed only,
+        // never SQL correctness, and must be reported in validation.
+        let offset = 0;
         let mut t = Instant::now();
         let mut reader = builder
             .with_row_groups(vec![group_id])
@@ -320,5 +373,8 @@ pub fn probe(
         decode_ns_per_byte: total.decode_ns as f64 / total.decoded_bytes.max(1) as f64,
         predicate_ns_per_row: total.eval_ns as f64 / total.sample_rows.max(1) as f64,
         probe_ns: started.elapsed().as_nanos() as f64,
+        residual_filter_required: true,
+        metadata_keep_fraction: None,
+        metadata_kind: None,
     })
 }

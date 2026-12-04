@@ -61,21 +61,29 @@ fn parallel_windows_preserve_serial_observations() {
         std::slice::from_ref(&path),
         Arc::clone(&predicate),
         &[0, 1],
-        &ProbeBudget::default(),
+        &ProbeBudget {
+            groups: 3,
+            ..Default::default()
+        },
         &parameters,
         1,
+        None,
     )
     .unwrap();
     let parallel = probe(
         &[path],
         predicate,
         &[0, 1],
-        &ProbeBudget::default(),
+        &ProbeBudget {
+            groups: 3,
+            ..Default::default()
+        },
         &parameters,
         3,
+        None,
     )
     .unwrap();
-    assert_eq!(serial.sample_rows, 6144);
+    assert_eq!(serial.sample_rows, 1536);
     assert_eq!(serial.sample_rows, parallel.sample_rows);
     assert_eq!(serial.sample_matches, parallel.sample_matches);
     assert_eq!(serial.transition_fraction, parallel.transition_fraction);

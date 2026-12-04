@@ -37,7 +37,33 @@ async fn execute(path: &str, query: &str, strategy: &str) -> (String, DecisionLo
     ctx.register_parquet("sales", path, ParquetReadOptions::default())
         .await
         .unwrap();
-    let batches = ctx.sql(query).await.unwrap().collect().await.unwrap();
+    let plan = ctx
+        .sql(query)
+        .await
+        .unwrap()
+        .create_physical_plan()
+        .await
+        .unwrap();
+    if strategy == "adaptive"
+        && log.lock().unwrap().iter().any(|entry| {
+            entry.decision.pushdown
+                && entry
+                    .features
+                    .as_ref()
+                    .is_some_and(|f| !f.residual_filter_required)
+        })
+    {
+        let text = datafusion::physical_plan::displayable(plan.as_ref())
+            .indent(false)
+            .to_string();
+        assert!(
+            !text.contains("FilterExec"),
+            "exact reader must remove the redundant filter: {text}"
+        );
+    }
+    let batches = datafusion::physical_plan::collect(plan, ctx.task_ctx())
+        .await
+        .unwrap();
     (pretty_format_batches(&batches).unwrap().to_string(), log)
 }
 

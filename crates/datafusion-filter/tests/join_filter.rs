@@ -67,6 +67,10 @@ async fn join_filter_uses_statistics_and_preserves_result() {
     }
     for (query, expected_stages) in [
         (
+            "SELECT count(*), sum(s.amount) FROM sales s JOIN products p ON s.key=p.key WHERE p.category='rare' AND p.brand='selected' AND s.amount < 250000",
+            0,
+        ),
+        (
             "SELECT count(*), sum(s.amount) FROM sales s JOIN products p ON s.key=p.key WHERE p.category='rare' AND p.brand='selected'",
             0,
         ),

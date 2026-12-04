@@ -16,7 +16,10 @@ use datafusion::{
         },
         utils::collect_columns,
     },
-    physical_optimizer::PhysicalOptimizerRule,
+    physical_optimizer::{
+        PhysicalOptimizerRule, filter_pushdown::FilterPushdown,
+        projection_pushdown::ProjectionPushdown,
+    },
     physical_plan::ExecutionPlan,
 };
 use datafusion_datasource::{file::FileSource, source::DataSourceExec};
@@ -66,6 +69,9 @@ impl FilterOptimizer {
 fn supported(expr: &Arc<dyn PhysicalExpr>) -> Result<bool> {
     let mut supported = true;
     expr.apply(|e| {
+        if e.is::<DynamicFilterPhysicalExpr>() {
+            return Ok(TreeNodeRecursion::Jump);
+        }
         if !(e.is::<BinaryExpr>()
             || e.is::<Column>()
             || e.is::<Literal>()
@@ -94,10 +100,12 @@ impl PhysicalOptimizerRule for FilterOptimizer {
     fn optimize(
         &self,
         plan: Arc<dyn ExecutionPlan>,
-        _config: &ConfigOptions,
+        config_options: &ConfigOptions,
     ) -> Result<Arc<dyn ExecutionPlan>> {
+        let plan = crate::batch::resize_batches(plan, &self.parameters)?;
         let join_estimates = collect_join_estimates(&plan)?;
-        Ok(plan
+        let mut enabled_static = false;
+        let plan = plan
             .transform_up(|node| {
                 let Some(scan) = node.downcast_ref::<DataSourceExec>() else {
                     return Ok(Transformed::no(node));
@@ -145,10 +153,23 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                     .map(|column| column.index())
                     .collect();
                 let no_payload = projected.iter().all(|index| filter_columns.contains(index));
-                let join_estimate = predicate
-                    .downcast_ref::<DynamicFilterPhysicalExpr>()
-                    .and_then(|expr| expr.expression_id())
-                    .and_then(|id| join_estimates.get(&(id, scan_identity(&node))))
+                // Runtime join predicates can be ANDed with SQL predicates or
+                // other runtime filters. Match their identities individually,
+                // rather than rejecting the whole scan because the root is AND.
+                let mut dynamic_ids = BTreeSet::new();
+                predicate.apply(|expr| {
+                    if let Some(dynamic) = expr.downcast_ref::<DynamicFilterPhysicalExpr>() {
+                        if let Some(id) = dynamic.expression_id() {
+                            dynamic_ids.insert(id);
+                        }
+                        return Ok(TreeNodeRecursion::Jump);
+                    }
+                    Ok(TreeNodeRecursion::Continue)
+                })?;
+                let has_dynamic = !dynamic_ids.is_empty();
+                let join_estimate = dynamic_ids
+                    .iter()
+                    .filter_map(|id| join_estimates.get(&(*id, scan_identity(&node))))
                     .map(|estimate| {
                         let schema = source.table_schema().table_schema();
                         // Arrow primitive widths are exact type widths. The
@@ -174,27 +195,39 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                             aggregate_stages: estimate.aggregate_stages,
                             parallelism: config.file_groups.len().max(1),
                         }
+                    })
+                    .min_by(|a, b| {
+                        let ratio = |e: &JoinFilterEstimate| {
+                            let d = choose_join_filter(e, &self.parameters);
+                            d.estimated_pushdown_ns / d.estimated_post_scan_ns.max(1.0)
+                        };
+                        ratio(a).total_cmp(&ratio(b))
                     });
-                let observation =
-                    if predicate.is::<DynamicFilterPhysicalExpr>() || cached_small || no_payload {
-                        Err(datafusion::common::DataFusionError::Plan(
-                            "cached_small_scan_or_no_payload_to_skip".into(),
-                        ))
-                    } else {
-                        probe(
-                            &files,
-                            Arc::clone(&predicate),
-                            &projected,
-                            &self.budget,
-                            &self.parameters,
-                            config.file_groups.len(),
-                        )
-                    };
+                let observation = if has_dynamic || cached_small || no_payload {
+                    Err(datafusion::common::DataFusionError::Plan(
+                        "cached_small_scan_or_no_payload_to_skip".into(),
+                    ))
+                } else {
+                    probe(
+                        &files,
+                        Arc::clone(&predicate),
+                        &projected,
+                        &self.budget,
+                        &self.parameters,
+                        config.file_groups.len(),
+                        Some(Arc::clone(source.table_schema().file_schema())),
+                    )
+                };
                 let (decision, features) = if let Some(estimate) = &join_estimate {
                     (choose_join_filter(estimate, &self.parameters), None)
                 } else {
                     match observation {
-                        Ok(features) => (choose(&features, &self.parameters), Some(features)),
+                        Ok(mut features) => {
+                            let exact = source.clone().with_pushdown_filters(true).exact_filter();
+                            features.residual_filter_required =
+                                !exact.is_some_and(|expr| expr.eq(&predicate));
+                            (choose(&features, &self.parameters), Some(features))
+                        }
                         Err(error) => (
                             Decision::fallback(format!("probe_unavailable: {error}")),
                             None,
@@ -202,6 +235,7 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                     }
                 };
                 let pushdown = decision.pushdown;
+                let is_static = features.is_some();
                 let record = ScanDecision {
                     files: files.iter().map(|p| p.display().to_string()).collect(),
                     predicate: predicate.to_string(),
@@ -221,12 +255,23 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                 if !pushdown {
                     return Ok(Transformed::no(node));
                 }
+                enabled_static |= is_static;
                 let mut updated = config.clone();
                 updated.file_source = Arc::new(source.clone().with_pushdown_filters(true));
                 Ok(Transformed::yes(
                     DataSourceExec::from_data_source(updated) as Arc<dyn ExecutionPlan>
                 ))
             })?
-            .data)
+            .data;
+        if enabled_static {
+            // Let upstream prove exactness and preserve projection/index
+            // mappings. Never delete a residual filter manually from samples.
+            // The upstream Pre phase owns removal of static FilterExec nodes.
+            // Post only propagates dynamic predicates and leaves them in place.
+            let plan = FilterPushdown::new().optimize(plan, config_options)?;
+            ProjectionPushdown::new().optimize(plan, config_options)
+        } else {
+            Ok(plan)
+        }
     }
 }

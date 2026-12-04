@@ -40,6 +40,8 @@ def main():
     run.add_argument("--memory-mib", type=int, default=1024)
     run.add_argument("--timeout", type=float, default=300)
     run.add_argument("--model", type=Path)
+    run.add_argument("--previous-binary", type=Path)
+    run.add_argument("--previous-model", type=Path)
     run.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     options = vars(args).copy()

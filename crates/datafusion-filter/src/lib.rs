@@ -4,7 +4,9 @@
 //! upstream default (pushdown=false). Enabling row filtering never removes the
 //! residual SQL filter. Unsupported expressions/files keep the original plan.
 
+mod batch;
 mod join_statistics;
+mod metadata_estimate;
 pub mod optimizer;
 pub mod probe;
 

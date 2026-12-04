@@ -27,6 +27,19 @@ pub struct ScanFeatures {
     pub predicate_ns_per_row: f64,
     /// Metadata + sampling cost already paid by this decision.
     pub probe_ns: f64,
+    /// False only when the integration has verified that upstream can apply
+    /// the complete predicate exactly and remove the redundant FilterExec.
+    #[serde(default = "requires_residual")]
+    pub residual_filter_required: bool,
+    /// Metadata-based estimates are not samples or binomial observations.
+    #[serde(default)]
+    pub metadata_keep_fraction: Option<f64>,
+    #[serde(default)]
+    pub metadata_kind: Option<String>,
+}
+
+fn requires_residual() -> bool {
+    true
 }
 
 fn one_partition() -> usize {
@@ -39,6 +52,9 @@ fn one_partition() -> usize {
 pub struct CostParameters {
     /// Extra mask/selection management cost per input row.
     pub selection_ns_per_row: f64,
+    /// Cost per selection run boundary. Bitmap scanning is charged per word,
+    /// while fragmented masks pay for each transition to/from a retained run.
+    pub selection_run_ns: f64,
     /// Discount for scattered survivors: selective decoding is not free.
     pub fragmentation_penalty: f64,
     /// Proxy materialization block size, not the physical Parquet page size.
@@ -62,12 +78,19 @@ pub struct CostParameters {
     /// Conservative probe budget required by the pre-probe payoff screen.
     /// The measured probe wall time replaces it in the final decision.
     pub minimum_probe_ns: f64,
+    /// Projected Arrow working-set budget. Zero preserves upstream batch size.
+    pub target_batch_bytes: usize,
+    pub maximum_batch_rows: usize,
+    /// Pilot IO/decompression budget per compressed byte, calibrated separately
+    /// from full-scan Arrow work bytes. It is a conservative planning estimate.
+    pub probe_ns_per_compressed_byte: f64,
 }
 
 impl Default for CostParameters {
     fn default() -> Self {
         Self {
             selection_ns_per_row: 1.0,
+            selection_run_ns: 8.0,
             fragmentation_penalty: 0.85,
             materialization_block_rows: 1024,
             minimum_gain_fraction: 0.10,
@@ -78,8 +101,22 @@ impl Default for CostParameters {
             dynamic_filter_ns_per_row: 8.0,
             maximum_dynamic_keep_fraction: 0.10,
             minimum_probe_ns: 2_500_000.0,
+            target_batch_bytes: 0,
+            maximum_batch_rows: 65536,
+            probe_ns_per_compressed_byte: 1.0,
         }
     }
+}
+
+/// A cache-working-set heuristic, not a hardware-independent optimum. Keep
+/// wide projections at upstream's 8192 rows and amortize overhead on narrow ones.
+pub fn batch_rows(projected_width: usize, params: &CostParameters) -> Option<usize> {
+    if params.target_batch_bytes == 0 {
+        return None;
+    }
+    let rows = (params.target_batch_bytes / projected_width.max(1))
+        .clamp(8192, params.maximum_batch_rows.max(8192));
+    Some(1_usize << (usize::BITS - 1 - rows.leading_zeros()))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -128,6 +165,7 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
         features.transition_fraction,
         params.decode_ns_per_byte,
         params.selection_ns_per_row,
+        params.selection_run_ns,
         params.fragmentation_penalty,
         params.minimum_gain_fraction,
     ]
@@ -143,15 +181,24 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
     if features.rows < params.minimum_rows {
         return Decision::fallback("small_scan");
     }
-    if features.payload_bytes == 0 || features.sample_rows == 0 {
+    if features.payload_bytes == 0
+        || (features.sample_rows == 0 && features.metadata_keep_fraction.is_none())
+    {
         return Decision::fallback("no_payload_to_skip_or_no_sample");
     }
-    let keep = keep_upper_bound(features.sample_matches, features.sample_rows);
+    let keep = features
+        .metadata_keep_fraction
+        .unwrap_or_else(|| keep_upper_bound(features.sample_matches, features.sample_rows));
+    if !keep.is_finite() || !(0.0..=1.0).contains(&keep) {
+        return Decision::fallback("invalid_metadata_estimate");
+    }
     // A first-order mask model estimates whether a decoder work block contains
     // at least one retained row. A linear transition penalty is misleading:
     // runs of 3-4 rows still touch almost every block at moderate selectivity.
     // This is a calibrated work-block proxy, not a claim about Parquet page IO.
-    let p = features.sample_matches as f64 / features.sample_rows as f64;
+    let p = features
+        .metadata_keep_fraction
+        .unwrap_or_else(|| features.sample_matches as f64 / features.sample_rows.max(1) as f64);
     let arrival =
         (features.transition_fraction / (2.0 * (1.0 - p)).max(f64::EPSILON)).clamp(0.0, 1.0);
     let untouched = (1.0 - keep)
@@ -174,8 +221,14 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
     let pushdown = (filter_decode
         + payload_decode * decoded_payload
         + filter_eval
-        + filter_eval * keep
-        + rows * params.selection_ns_per_row)
+        + if features.residual_filter_required {
+            filter_eval * keep
+        } else {
+            0.0
+        }
+        + rows
+            * (params.selection_ns_per_row / 64.0
+                + features.transition_fraction.min(1.0) * params.selection_run_ns))
         / workers
         + features.probe_ns;
     let push = pushdown < post_scan * (1.0 - params.minimum_gain_fraction.clamp(0.0, 1.0));
@@ -197,6 +250,18 @@ pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
 mod tests {
     use super::*;
 
+    #[test]
+    fn batch_budget_amortizes_narrow_scans_without_enlarging_wide_ones() {
+        let p = CostParameters {
+            target_batch_bytes: 1024 * 1024,
+            ..Default::default()
+        };
+        assert_eq!(batch_rows(8, &p), Some(65536));
+        assert_eq!(batch_rows(24, &p), Some(32768));
+        assert_eq!(batch_rows(128, &p), Some(8192));
+        assert_eq!(batch_rows(8, &CostParameters::default()), None);
+    }
+
     fn wide_selective() -> ScanFeatures {
         ScanFeatures {
             rows: 5_000_000,
@@ -209,6 +274,9 @@ mod tests {
             decode_ns_per_byte: 0.5,
             predicate_ns_per_row: 2.0,
             probe_ns: 2_000_000.0,
+            residual_filter_required: true,
+            metadata_keep_fraction: None,
+            metadata_kind: None,
         }
     }
 
@@ -222,6 +290,29 @@ mod tests {
         let mut f = wide_selective();
         f.sample_matches = f.sample_rows;
         assert!(!choose(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn narrow_clustered_masks_differ_from_scattered_masks() {
+        let mut f = wide_selective();
+        f.payload_bytes = 40_000_000;
+        f.sample_rows = 512;
+        f.sample_matches = 256;
+        f.probe_ns = 150_000.0;
+        f.residual_filter_required = false;
+        f.transition_fraction = 0.0;
+        assert!(choose(&f, &CostParameters::default()).pushdown);
+        f.transition_fraction = 0.5;
+        assert!(!choose(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn exact_reader_does_not_pay_for_a_second_predicate_evaluation() {
+        let mut f = wide_selective();
+        let residual = choose(&f, &CostParameters::default());
+        f.residual_filter_required = false;
+        let exact = choose(&f, &CostParameters::default());
+        assert!(exact.estimated_pushdown_ns < residual.estimated_pushdown_ns);
     }
 
     #[test]

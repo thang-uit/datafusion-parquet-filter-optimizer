@@ -58,7 +58,7 @@ def exclusive_experiment(function):
     return wrapped
 
 
-STRATEGIES = ("default", "on", "off", "adaptive", "duckdb", "postgres")
+STRATEGIES = ("default", "on", "off", "adaptive", "duckdb", "postgres", "previous", "batched")
 
 
 def _code_revision():
@@ -99,11 +99,18 @@ def execute(
     memory_mib=1024,
     timeout=300,
     model: Path | None = None,
+    previous_binary: Path | None = None,
+    previous_model: Path | None = None,
 ) -> dict:
     """Run one fresh process. Timeout kills that worker rather than hanging a notebook."""
     if strategy not in STRATEGIES:
         raise ValueError(f"Unsupported strategy: {strategy}")
-    if strategy in {"duckdb", "postgres"}:
+    if strategy == "previous":
+        if previous_binary is None or previous_model is None:
+            raise ValueError("previous requires a frozen binary and its model")
+        command = [str(previous_binary.resolve()), "--strategy", "adaptive",
+                   "--model", str(previous_model.resolve())]
+    elif strategy in {"duckdb", "postgres"}:
         command = [
             sys.executable,
             "-m",
@@ -161,6 +168,8 @@ def execute(
         if process.returncode:
             raise subprocess.CalledProcessError(process.returncode, command, stdout, stderr)
     payload = json.loads(stdout)
+    if strategy == "previous":
+        payload["strategy"] = "previous"
     payload["process_wall_ms"] = (time.perf_counter() - started) * 1000
     payload["peak_worker_rss_mib"] = peak[0] / 1024**2
     payload["rss_scope"] = "client_only" if strategy == "postgres" else "engine_process"
@@ -182,6 +191,8 @@ def run_suite(
     seed=42,
     model: Path | None = None,
     verbose: bool = False,
+    previous_binary: Path | None = None,
+    previous_model: Path | None = None,
 ) -> Path:
     """Randomize engine order within each query/repetition to reduce ordering bias.
 
@@ -198,6 +209,11 @@ def run_suite(
         raise ValueError("Invalid strategy or repetition count")
     if threads < 1 or memory_mib < 1 or timeout <= 0:
         raise ValueError("Resources and timeout must be positive")
+    if "previous" in strategies and (
+        previous_binary is None or not previous_binary.is_file()
+        or previous_model is None or not previous_model.is_file()
+    ):
+        raise ValueError("previous requires existing --previous-binary and --previous-model")
     query_files = sorted(queries.glob("*.sql"))
     if not query_files:
         raise FileNotFoundError(f"No SQL files in {queries}")
@@ -214,6 +230,10 @@ def run_suite(
     frozen_model = output / "model.json"
     frozen_model.write_bytes(model.read_bytes())
     model = frozen_model
+    if "previous" in strategies:
+        frozen_previous = output / "previous-model.json"
+        frozen_previous.write_bytes(previous_model.read_bytes())
+        previous_model = frozen_previous
     # A long PostgreSQL query in Docker can evict native engine pages from the
     # host cache. Keep the primary native comparison in one randomized cohort,
     # then run PostgreSQL separately. Record this choice instead of claiming all
@@ -247,6 +267,8 @@ def run_suite(
         "binary_sha256": sha256(ROOT / "target/release/parquet-filter-bench"),
         "python_lock_sha256": sha256(ROOT / "requirements.lock.txt"),
         "postgres_schema": os.environ.get("PFBENCH_PG_SCHEMA", "pfbench"),
+        "previous_binary_sha256": sha256(previous_binary) if "previous" in strategies else None,
+        "previous_model_sha256": sha256(previous_model) if "previous" in strategies else None,
     }
     (output / "experiment.json").write_text(json.dumps(metadata, indent=2))
     rng = random.Random(seed)
@@ -274,6 +296,9 @@ def run_suite(
                                 memory_mib=memory_mib,
                                 timeout=timeout,
                                 model=model,
+                                **({"previous_binary": previous_binary,
+                                    "previous_model": previous_model}
+                                   if strategy == "previous" else {}),
                             )
                             # Prefer upstream default as the reference. Pending results
                             # are checked after all strategies have run for this query.

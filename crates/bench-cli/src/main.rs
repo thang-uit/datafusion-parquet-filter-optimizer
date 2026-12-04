@@ -25,6 +25,8 @@ enum Strategy {
     On,
     Off,
     Adaptive,
+    /// Fixed-size batch ablation without the custom filter-selection rule.
+    Batched,
 }
 
 #[derive(Parser)]
@@ -45,6 +47,9 @@ struct Args {
     /// Override model parameters with a JSON object; retain this file with results.
     #[arg(long)]
     model: Option<PathBuf>,
+    /// Inspect planning decisions without executing SQL data scans.
+    #[arg(long)]
+    plan_only: bool,
 }
 
 #[derive(Deserialize)]
@@ -69,6 +74,7 @@ struct Output {
     logical_plan: String,
     physical_plan: String,
     decisions: Vec<datafusion_filter::ScanDecision>,
+    plan_only: bool,
 }
 
 fn main() -> Result<()> {
@@ -102,6 +108,9 @@ async fn run(args: Args) -> Result<()> {
             config.options_mut().execution.parquet.pushdown_filters = false
         }
         Strategy::Default => {} // Preserve the release default, not our assumptions.
+        Strategy::Batched => {
+            config = config.with_batch_size(32768);
+        }
     }
     let runtime = RuntimeEnvBuilder::new()
         .with_memory_limit(args.memory_mib * 1024 * 1024, 1.0)
@@ -160,6 +169,13 @@ async fn run(args: Args) -> Result<()> {
         let t = Instant::now();
         let plan = df.create_physical_plan().await?;
         planning_ms += t.elapsed().as_secs_f64() * 1000.0;
+        if args.plan_only {
+            logical_plan = logical.display_indent().to_string();
+            physical_plan = datafusion::physical_plan::displayable(plan.as_ref())
+                .indent(true)
+                .to_string();
+            continue;
+        }
         let t = Instant::now();
         let batches = collect(Arc::clone(&plan), ctx.task_ctx()).await?;
         execution_ms += t.elapsed().as_secs_f64() * 1000.0;
@@ -225,6 +241,7 @@ async fn run(args: Args) -> Result<()> {
             .lock()
             .map_err(|_| anyhow::anyhow!("decision log poisoned"))?
             .clone(),
+        plan_only: args.plan_only,
     };
     let json = serde_json::to_string_pretty(&result)?;
     if let Some(path) = args.output {

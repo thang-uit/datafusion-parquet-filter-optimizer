@@ -15,6 +15,8 @@ from IPython.display import HTML, SVG, display
 # Different from the blue/orange author chart. Color is paired with explicit
 # labels, and an outline distinguishes the proposed method in printed figures.
 COLORS = {
+    "batched": "#008C95",
+    "previous": "#A16207",
     "default": "#475569",
     "adaptive": "#7C3AED",
     "duckdb": "#65823D",
@@ -23,6 +25,8 @@ COLORS = {
     "off": "#A8A29E",
 }
 LABELS = {
+    "batched": "DataFusion batch 32K",
+    "previous": "Bộ lựa chọn v3",
     "default": "DataFusion gốc",
     "adaptive": "DataFusion + bộ lựa chọn",
     "duckdb": "DuckDB",
@@ -160,7 +164,7 @@ def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True
     if stats.empty:
         raise ValueError("No complete, correct measurements available")
     strategies = strategies or [
-        s for s in ["default", "adaptive", "duckdb", "postgres"] if s in set(stats.strategy)
+        s for s in ["default", "previous", "adaptive", "duckdb", "postgres"] if s in set(stats.strategy)
     ]
     # PostgreSQL can be orders of magnitude slower on this analytical workload.
     # A labelled log axis keeps every engine visible without hiding outliers.
@@ -302,11 +306,11 @@ def decision_table(folder: Path) -> pd.DataFrame:
                     "Truy vấn": record["query"],
                     "Lượt": record["repetition"],
                     "Lọc trong bộ đọc": decision["decision"]["pushdown"],
-                    "Căn cứ": "Thống kê hash join" if estimate else "Mẫu/metadata quét",
+                    "Căn cứ": "Thống kê hash join" if estimate else (features.get("metadata_kind") or "Mẫu quét") if features else "Giữ mặc định",
                     "Giữ lại trong mẫu (%)": 100
                     * features["sample_matches"]
                     / max(1, features["sample_rows"])
-                    if features
+                    if features and features["sample_rows"] > 0
                     else np.nan,
                     "Giữ lại ước lượng (%)": 100
                     * decision["decision"].get("estimated_keep_fraction", np.nan)
