@@ -13,11 +13,11 @@ không dừng khi thấy kết quả có lợi, không lấy một lượt nhanh
 | Timeout | 180 giây mỗi lượt |
 | Thứ tự | Xáo trộn phương án trong từng query/lượt, seed 42 |
 | Phương án | default, adaptive, batched |
-| Số đại diện | Trung vị đủ 15 lượt chính đúng |
+| Số đại diện | Trung vị đủ 7 lượt chính đúng |
 | Khoảng mô tả | Bootstrap 95% theo cặp, 2000 lần lấy mẫu lại |
 | Mức cải thiện thực tiễn | Giảm ít nhất 5% và khoảng tỷ số gốc/mới nằm trên 1 |
 
-15 lượt là ngân sách cố định do dự án khai báo, không phải một chuẩn thống kê
+7 lượt là ngân sách cố định do dự án khai báo, không phải một chuẩn thống kê
 phổ quát hoặc bảo đảm hội tụ. Khoảng bootstrap chỉ mô tả biến động trong đợt
 đo, chưa chứng minh các lượt độc lập. Nhóm có khoảng đi qua 1 được coi là chưa
 rõ, không tăng lượt riêng để tìm kết quả thuận lợi.

@@ -103,7 +103,7 @@ def test_current_results_checks_actual_values_not_only_standard_flag(tmp_path, m
                 "matches_declared": True,
                 "declared_sha256": PROTOCOL.signature(),
             },
-            "repeats": 7,
+            "repeats": PROTOCOL.repeats + 1,
             "warmups": PROTOCOL.warmups,
             "threads": PROTOCOL.threads,
             "memory_mib": PROTOCOL.memory_mib,

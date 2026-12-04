@@ -85,6 +85,6 @@ Sau khi chuẩn bị dữ liệu và build release, chạy một lệnh cho cả
 pfbench run-standard --output results/run-new
 ```
 
-Output phải mới. Hai bộ chạy tuần tự, cùng 15 lượt chính, 1 warmup, 4 threads,
+Output phải mới. Hai bộ chạy tuần tự, cùng 7 lượt chính, 1 warmup, 4 threads,
 4096 MiB, timeout 180 giây. Không sinh dữ liệu, đổi SF hoặc build đồng thời.
 Chi tiết thống kê và điều kiện đo ở [quy trình thực nghiệm](benchmark-protocol.md).

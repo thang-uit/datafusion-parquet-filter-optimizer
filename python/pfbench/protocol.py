@@ -1,6 +1,6 @@
 """One declared measurement protocol for every workload in the current study.
 
-Fifteen repetitions are a fixed project budget, not a universal statistical
+Seven repetitions are a fixed project budget, not a universal statistical
 standard. We never stop early when a candidate happens to look favorable.
 """
 
