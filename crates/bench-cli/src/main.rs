@@ -47,7 +47,7 @@ struct Args {
     /// Override model parameters with a JSON object; retain this file with results.
     #[arg(long)]
     model: Option<PathBuf>,
-    /// Inspect planning decisions without executing SQL data scans.
+    /// Inspect planning (including bounded predictor probes), without collecting results.
     #[arg(long)]
     plan_only: bool,
 }

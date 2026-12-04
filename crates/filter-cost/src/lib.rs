@@ -50,7 +50,8 @@ fn one_partition() -> usize {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CostParameters {
-    /// Extra mask/selection management cost per input row.
+    /// Legacy config name: v4 charges this coefficient per 64-bit bitmap word,
+    /// and charges selection_run_ns separately per observed transition.
     pub selection_ns_per_row: f64,
     /// Cost per selection run boundary. Bitmap scanning is charged per word,
     /// while fragmented masks pay for each transition to/from a retained run.
@@ -84,6 +85,8 @@ pub struct CostParameters {
     /// Pilot IO/decompression budget per compressed byte, calibrated separately
     /// from full-scan Arrow work bytes. It is a conservative planning estimate.
     pub probe_ns_per_compressed_byte: f64,
+    /// Only coalesce filtered output aggressively when most input rows leave.
+    pub sparse_output_keep_fraction: f64,
 }
 
 impl Default for CostParameters {
@@ -104,6 +107,7 @@ impl Default for CostParameters {
             target_batch_bytes: 0,
             maximum_batch_rows: 65536,
             probe_ns_per_compressed_byte: 1.0,
+            sparse_output_keep_fraction: 0.25,
         }
     }
 }
@@ -117,6 +121,17 @@ pub fn batch_rows(projected_width: usize, params: &CostParameters) -> Option<usi
     let rows = (params.target_batch_bytes / projected_width.max(1))
         .clamp(8192, params.maximum_batch_rows.max(8192));
     Some(1_usize << (usize::BITS - 1 - rows.leading_zeros()))
+}
+
+/// Dense filtered batches should flow through: forcing them to fill a larger
+/// target can concatenate/copy almost the whole input for negligible benefit.
+pub fn filter_batch_rows(width: usize, keep: f64, params: &CostParameters) -> Option<usize> {
+    if !keep.is_finite()
+        || !(0.0..=params.sparse_output_keep_fraction.clamp(0.0, 1.0)).contains(&keep)
+    {
+        return None;
+    }
+    batch_rows(width, params)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -155,8 +170,8 @@ pub fn keep_upper_bound(matches: u64, rows: u64) -> f64 {
 }
 
 /// Compare decoding everything followed by filtering with two-phase decoding.
-/// A residual FilterExec is deliberately retained by the adapter. Its extra
-/// evaluation over surviving rows is therefore included in the pushdown estimate.
+/// Include residual evaluation only when upstream cannot prove that the full
+/// SQL predicate will be applied exactly by the enabled reader.
 pub fn choose(features: &ScanFeatures, params: &CostParameters) -> Decision {
     let valid = [
         features.decode_ns_per_byte,
@@ -260,6 +275,18 @@ mod tests {
         assert_eq!(batch_rows(24, &p), Some(32768));
         assert_eq!(batch_rows(128, &p), Some(8192));
         assert_eq!(batch_rows(8, &CostParameters::default()), None);
+    }
+
+    #[test]
+    fn dense_output_keeps_upstream_coalescing_but_sparse_output_can_grow() {
+        let p = CostParameters {
+            target_batch_bytes: 4194304,
+            maximum_batch_rows: 32768,
+            ..Default::default()
+        };
+        assert_eq!(filter_batch_rows(80, 0.95, &p), None);
+        assert_eq!(filter_batch_rows(80, 0.04, &p), Some(32768));
+        assert_eq!(filter_batch_rows(80, f64::NAN, &p), None);
     }
 
     fn wide_selective() -> ScanFeatures {

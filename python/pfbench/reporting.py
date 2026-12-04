@@ -127,21 +127,21 @@ def status_table(folder: Path):
     display(table.style.set_caption("Trạng thái tất cả lượt đo, gồm cả lỗi và timeout"))
 
 
-def paired_speedups(folder: Path) -> pd.DataFrame:
+def paired_speedups(folder: Path, baseline="default", candidate="adaptive") -> pd.DataFrame:
     """Descriptive paired bootstrap; preserve the repetition blocks across modes."""
     frame = read_runs(folder)
     expected = json.loads((folder / "experiment.json").read_text())["repeats"]
     valid = frame[
         frame.status.eq("ok")
         & frame.correct.eq(True)
-        & frame.strategy.isin(["default", "adaptive"])
+        & frame.strategy.isin([baseline, candidate])
     ]
     rows = []
     for query, group in valid.groupby("query", sort=True):
         pairs = group.pivot(index="repetition", columns="strategy", values="total_ms")
-        if not {"default", "adaptive"}.issubset(pairs.columns) or len(pairs) != expected:
+        if not {baseline, candidate}.issubset(pairs.columns) or len(pairs) != expected:
             continue
-        values = pairs[["default", "adaptive"]].to_numpy()
+        values = pairs[[baseline, candidate]].to_numpy()
         if not np.isfinite(values).all() or (values <= 0).any():
             continue
         ratio = np.median(values[:, 0]) / np.median(values[:, 1])
@@ -155,6 +155,46 @@ def paired_speedups(folder: Path) -> pd.DataFrame:
             {"query": query, "speedup": ratio, "ci_low": low, "ci_high": high, "pairs": len(values)}
         )
     return pd.DataFrame(rows, columns=["query", "speedup", "ci_low", "ci_high", "pairs"])
+
+
+def latency_table(folder: Path) -> pd.DataFrame:
+    """Actual elapsed time first. Missing groups remain missing, never zero."""
+    stats = summary(folder)
+    pivot = stats.pivot(index="query", columns="strategy", values="median_ms")
+    columns = [s for s in ["default", "previous", "adaptive", "batched"] if s in pivot]
+    table = pivot.reindex(sorted(read_runs(folder)["query"].unique()))[columns].copy()
+    if {"default", "adaptive"}.issubset(table.columns):
+        table["Giảm (ms)"] = table["default"] - table["adaptive"]
+        table["Giảm (%)"] = 100 * (1 - table["adaptive"] / table["default"])
+    table = table.rename(columns={s: LABELS[s] + " (ms)" for s in columns})
+    display(table.style.format("{:.3f}", na_rep="—").set_caption(
+        "Thời gian thu đủ kết quả · trung vị các lượt chính · giảm dương là nhanh hơn"))
+    table.to_csv(folder / "latency.csv")
+    return table
+
+
+def effect_summary(folder: Path) -> pd.DataFrame:
+    """Separate lower medians from practical gains with a descriptive interval."""
+    runs = read_runs(folder)
+    total = runs["query"].nunique()
+    rows = []
+    for strategy in ["previous", "adaptive", "batched"]:
+        if strategy not in set(runs.strategy):
+            continue
+        pairs = paired_speedups(folder, candidate=strategy)
+        if pairs.empty:
+            continue
+        saving = 100 * (1 - 1 / pairs.speedup)
+        rows.append({"Phương án": LABELS[strategy], "Đủ cặp / tổng": f"{len(pairs)}/{total}",
+                     "Thời gian thấp hơn": int((saving > 0).sum()),
+                     "Giảm ≥5%, CI trên 1": int(((saving >= 5) & (pairs.ci_low > 1)).sum()),
+                     "Tăng ≥5%, CI dưới 1": int(((saving <= -5) & (pairs.ci_high < 1)).sum()),
+                     "Giảm TB nhân (%)": 100*(1-np.exp(-np.log(pairs.speedup).mean()))})
+    table = pd.DataFrame(rows)
+    display(table.style.format({"Giảm TB nhân (%)": "{:.2f}"}).set_caption(
+        "So với DataFusion gốc · ngưỡng thực tiễn 5% · CI bootstrap mang tính mô tả"))
+    table.to_csv(folder / "effect-summary.csv", index=False)
+    return table
 
 
 def plot_timings(folder: Path, title: str, strategies=None, *, show_speedup=True):

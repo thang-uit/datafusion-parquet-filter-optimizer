@@ -202,7 +202,7 @@ def run_suite(
     strategies = list(strategies or ["default", "on", "off", "adaptive", "duckdb"])
     # Freeze the effective parameters in experiment.json even when the CLI
     # caller omits --model. A binary hash alone does not explain its coefficients.
-    model = model or ROOT / "configs/model-default.json"
+    model = model or ROOT / "configs/model-v4.json"
     if not strategies or len(set(strategies)) != len(strategies):
         raise ValueError("Strategies must be non-empty and distinct")
     if any(s not in STRATEGIES for s in strategies) or repeats < 1 or warmups < 0:

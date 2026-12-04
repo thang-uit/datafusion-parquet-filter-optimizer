@@ -13,5 +13,6 @@
   "selection_run_ns": 8.0,
   "target_batch_bytes": 4194304,
   "maximum_batch_rows": 32768,
-  "probe_ns_per_compressed_byte": 1.0
+  "probe_ns_per_compressed_byte": 1.0,
+  "sparse_output_keep_fraction": 0.25
 }

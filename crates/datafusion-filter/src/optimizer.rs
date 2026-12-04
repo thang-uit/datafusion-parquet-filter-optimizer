@@ -20,12 +20,12 @@ use datafusion::{
         PhysicalOptimizerRule, filter_pushdown::FilterPushdown,
         projection_pushdown::ProjectionPushdown,
     },
-    physical_plan::ExecutionPlan,
+    physical_plan::{ExecutionPlan, filter::FilterExec},
 };
 use datafusion_datasource::{file::FileSource, source::DataSourceExec};
 use datafusion_datasource_parquet::source::ParquetSource;
 use filter_cost::dynamic::{JoinFilterEstimate, choose_join_filter};
-use filter_cost::{CostParameters, Decision, ScanFeatures, choose};
+use filter_cost::{CostParameters, Decision, ScanFeatures, choose, filter_batch_rows};
 use serde::Serialize;
 use std::{
     collections::BTreeSet,
@@ -105,8 +105,26 @@ impl PhysicalOptimizerRule for FilterOptimizer {
         let plan = crate::batch::resize_batches(plan, &self.parameters)?;
         let join_estimates = collect_join_estimates(&plan)?;
         let mut enabled_static = false;
+        let mut scan_retention = std::collections::HashMap::new();
         let plan = plan
             .transform_up(|node| {
+                if let Some(filter) = node.downcast_ref::<FilterExec>() {
+                    if let Some(&keep) = scan_retention.get(&scan_identity(filter.input())) {
+                        let width = filter
+                            .schema()
+                            .fields()
+                            .iter()
+                            .map(|f| f.data_type().primitive_width().unwrap_or(32))
+                            .sum();
+                        if let Some(rows) = filter_batch_rows(width, keep, &self.parameters) {
+                            return Ok(Transformed::yes(Arc::new(
+                                filter.with_batch_size(rows.max(filter.batch_size()))?,
+                            )
+                                as Arc<dyn ExecutionPlan>));
+                        }
+                    }
+                    return Ok(Transformed::no(node));
+                }
                 let Some(scan) = node.downcast_ref::<DataSourceExec>() else {
                     return Ok(Transformed::no(node));
                 };
@@ -118,7 +136,8 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                 };
                 // Never turn OFF an exact filter after upstream removed its residual.
                 // This extension starts with upstream pushdown=false and only enables
-                // an additional early filter; the mandatory residual remains intact.
+                // an additional early filter. Only upstream's exact-filter
+                // propagation may subsequently remove a redundant residual.
                 if source.exact_filter().is_some()
                     || config.limit.is_some()
                     || config.object_store_url
@@ -236,6 +255,7 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                     }
                 };
                 let pushdown = decision.pushdown;
+                let keep_fraction = decision.estimated_keep_fraction;
                 let is_static = features.is_some();
                 let record = ScanDecision {
                     files: files.iter().map(|p| p.display().to_string()).collect(),
@@ -254,14 +274,19 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                     })?
                     .push(record);
                 if !pushdown {
+                    if is_static {
+                        scan_retention.insert(scan_identity(&node), keep_fraction);
+                    }
                     return Ok(Transformed::no(node));
                 }
                 enabled_static |= is_static;
                 let mut updated = config.clone();
                 updated.file_source = Arc::new(source.clone().with_pushdown_filters(true));
-                Ok(Transformed::yes(
-                    DataSourceExec::from_data_source(updated) as Arc<dyn ExecutionPlan>
-                ))
+                let updated = DataSourceExec::from_data_source(updated) as Arc<dyn ExecutionPlan>;
+                if is_static {
+                    scan_retention.insert(scan_identity(&updated), keep_fraction);
+                }
+                Ok(Transformed::yes(updated))
             })?
             .data;
         if enabled_static {

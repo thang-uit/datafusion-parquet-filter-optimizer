@@ -8,7 +8,11 @@ thực thi và quyết định của từng phép quét.
 khóa sau giai đoạn phát triển. Có cải thiện trên một số truy vấn, đồng thời có
 regression và truy vấn thiếu bộ nhớ. Chưa tuyên bố tối ưu toàn cục hay tính mới.
 
-Kết quả thực đo so với DataFusion 56.0.0: **Q17 SF30 nhanh hơn 2,38×**, Taxi
+**Bản đang phát triển: v4, giữ nguyên SF30.** Xem
+[thiết kế và đối chứng từng thành phần](docs/optimizer-v4.md), mở
+`notebooks/03_Optimizer_v4_SF30.ipynb` để đọc số liệu hoặc chạy lại bản mới.
+
+Kết quả lịch sử **v3** so với DataFusion 56.0.0: **Q17 SF30 nhanh hơn 2,38×**, Taxi
 **T09 1,33×**, **T10 1,41×**, đã tính chi phí lựa chọn. T12 Taxi chậm hơn khoảng
 6,5%. Xem [kết quả, toàn bộ bảng số liệu và giới hạn](docs/results.md).
 
@@ -45,8 +49,13 @@ Không thay môi trường giữa một đợt thực nghiệm.
 
 ## 2. Mở notebook
 
-Mở **`notebooks/01_Parquet_Filter_Lab.ipynb`** trong VSCode, chọn kernel
+Mở **`notebooks/03_Optimizer_v4_SF30.ipynb`** trong VSCode, chọn kernel
 **Parquet Filter Lab (Python 3.13)**, rồi chạy lần lượt các cell.
+
+Notebook 03 giữ SF30 và Taxi tháng 2025-02. Mặc định chỉ đọc kết quả lưu sẵn,
+`RUN_AGAIN=True` tạo một đợt đo mới. Cần chuẩn bị dữ liệu và build trước.
+Notebook 01 là lab phát triển ban đầu với cấu hình dưới đây. Notebook 02 giữ
+kết quả lịch sử v3, không chạy mã v4 để thay thế các số đo v3.
 
 - Mặc định SF1 để kiểm tra phát triển, Taxi tháng 2025-01, 7 lượt đo và 1 warmup.
 - Cell chuẩn bị chỉ tải/sinh dữ liệu khi chưa có manifest.
@@ -105,7 +114,8 @@ pfbench run --manifest data/taxi/2025-01/manifest.json --queries data/workloads/
 
 Hai lệnh chạy lần lượt. Không chạy benchmark đồng thời với build, sinh dữ liệu
 hoặc benchmark khác. `--threads 4`, `--memory-mib 1024`, `--timeout 300` là mặc định.
-`--model configs/model-default.json` khóa hệ số vào metadata của đợt đo.
+`--model configs/model-v4.json` khóa hệ số v4 vào metadata của đợt đo. Đây cũng là
+model mặc định của Python runner hiện tại. `model-default.json` giữ hệ số cũ.
 
 Đợt kiểm chứng quy mô lớn, chạy sau khi đã chuẩn bị xong cả hai bộ dữ liệu:
 
@@ -161,6 +171,8 @@ phản ánh một cách triển khai bổ sung. Đối chứng chính của thu�
 | `crates/filter-cost/src/lib.rs` | Mô hình chi phí thuần và kiểm thử quyết định |
 | `crates/filter-cost/src/dynamic.rs` | Chi phí bộ lọc động từ thống kê hash join |
 | `crates/datafusion-filter/src/probe.rs` | Metadata, lấy mẫu có giới hạn, đánh giá điều kiện |
+| `crates/datafusion-filter/src/metadata_estimate.rs` | Số NULL, nội suy thời gian có kiểm tra locality, miền khóa nguyên |
+| `crates/datafusion-filter/src/batch.rs` | Chọn lô đọc theo working set, bỏ qua nguồn rất nhỏ |
 | `crates/datafusion-filter/src/join_statistics.rs` | Ghép bộ lọc động với join qua expression ID và lấy thống kê |
 | `crates/datafusion-filter/src/optimizer.rs` | Physical optimizer rule và log quyết định |
 | `crates/bench-cli/src/main.rs` | Rust CLI, timing và kế hoạch có metrics |
@@ -171,7 +183,9 @@ phản ánh một cách triển khai bổ sung. Đối chứng chính của thu�
 | `python/pfbench/reporting.py` | Bảng, biểu đồ, kiến trúc và kế hoạch trong notebook |
 | `benchmarks/tpch/queries` | 22 truy vấn upstream, có provenance |
 | `benchmarks/taxi/queries` | 12 truy vấn Taxi, gồm đối chứng đầu ra hẹp/rộng và lọc thưa/dày |
-| `configs/model-default.json` | Các giả định chi phí ban đầu có thể hiệu chỉnh |
+| `configs/model-v4.json` | Hệ số và ngân sách của bản v4 |
+| `configs/model-default.json` | Hệ số lịch sử v3 |
+| `docs/optimizer-v4.md` | Thay đổi kỹ thuật, giới hạn và đối chứng batch |
 | `docs/architecture.md` | Thiết kế, tính đúng và giới hạn |
 | `docs/code-walkthrough.md` | Giải thích các hàm theo luồng chạy, từ notebook đến bộ đọc |
 | `docs/benchmark-protocol.md` | Phạm vi timing, cache, tài nguyên và quy trình đo |

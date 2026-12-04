@@ -28,8 +28,11 @@ TPC-H giữ nguyên **SF30**, Parquet và 22 SQL. Taxi vẫn dùng nguyên tệp
    dụng đầy đủ. Không xóa `FilterExec` bằng tỷ lệ khớp trong mẫu.
 6. **Đồng bộ lô qua reader và FilterExec.** Mô hình chọn số dòng từ ngân sách
    working set và độ rộng kiểu Arrow, có cap trong model. Trường hợp chuỗi dùng
-   độ rộng giả định 32 byte. Với FilterExec, số dòng đầu ra ước lượng giới hạn
-   kích thước buffer để tránh chờ một lô lớn cho đầu ra nhỏ. Giữ nguyên số
+   độ rộng giả định 32 byte. Chỉ tăng mục tiêu coalesce của FilterExec khi ước
+   lượng bộ lọc tĩnh giữ không quá 25% đầu vào. Bộ lọc giữ phần lớn dòng vẫn
+   dùng cách buffering của upstream, tránh ghép và sao chép gần toàn bộ dữ liệu
+   chỉ để lấp đầy một lô lớn. Không dùng tỷ lệ của dynamic filter để suy tỷ lệ
+   của residual SQL khác biểu thức. Giữ nguyên số
    thread, giới hạn RAM và bộ giải mã. Thay đổi này cần đối chứng riêng vì một
    phần lợi ích có thể đạt được chỉ bằng cấu hình batch size.
 7. **Nhận diện bộ lọc động trong phép AND.** Ghép từng expression ID với join
