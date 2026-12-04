@@ -1,6 +1,6 @@
 //! A late physical optimization rule using the upstream Parquet reader unchanged.
 
-use crate::join_statistics::collect_join_estimates;
+use crate::join_statistics::{collect_join_estimates, scan_identity};
 use crate::probe::{ProbeBudget, probe};
 use datafusion::{
     common::{
@@ -148,8 +148,8 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                 let join_estimate = predicate
                     .downcast_ref::<DynamicFilterPhysicalExpr>()
                     .and_then(|expr| expr.expression_id())
-                    .and_then(|id| join_estimates.get(&id))
-                    .map(|&(build_rows, probe_rows, probe_distinct_keys)| {
+                    .and_then(|id| join_estimates.get(&(id, scan_identity(&node))))
+                    .map(|estimate| {
                         let schema = source.table_schema().table_schema();
                         // Arrow primitive widths are exact type widths. The
                         // 16-byte variable-width fallback is a model assumption,
@@ -161,10 +161,17 @@ impl PhysicalOptimizerRule for FilterOptimizer {
                             .map(|f| f.data_type().primitive_width().unwrap_or(16) as f64)
                             .sum();
                         JoinFilterEstimate {
-                            build_rows,
-                            probe_rows,
-                            probe_distinct_keys,
+                            build_rows: estimate.build_rows,
+                            // Cost is paid for rows entering THIS scan, not the
+                            // smaller output cardinality of an aggregate above it.
+                            probe_rows: config
+                                .statistics()
+                                .num_rows
+                                .get_value()
+                                .map_or(estimate.probe_rows, |n| *n as f64),
+                            probe_distinct_keys: estimate.probe_distinct_keys,
                             payload_bytes_per_row,
+                            aggregate_stages: estimate.aggregate_stages,
                         }
                     });
                 let observation =

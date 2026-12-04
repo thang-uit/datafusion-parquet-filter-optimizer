@@ -8,6 +8,10 @@ pub struct JoinFilterEstimate {
     pub probe_rows: f64,
     pub probe_distinct_keys: f64,
     pub payload_bytes_per_row: f64,
+    /// Grouped input aggregation stages between this scan and filter producer.
+    /// The integration counts partial/single stages, not their final merges.
+    #[serde(default)]
+    pub aggregate_stages: usize,
 }
 
 /// Uniform key coverage is an explicit hypothesis, not an exact selectivity.
@@ -22,6 +26,7 @@ pub fn choose_join_filter(f: &JoinFilterEstimate, p: &CostParameters) -> Decisio
         f.payload_bytes_per_row,
         p.decode_ns_per_byte,
         p.join_probe_ns_per_row,
+        p.group_aggregate_ns_per_row,
         p.dynamic_filter_ns_per_row,
         p.maximum_dynamic_keep_fraction,
         p.fragmentation_penalty,
@@ -39,11 +44,13 @@ pub fn choose_join_filter(f: &JoinFilterEstimate, p: &CostParameters) -> Decisio
     // probes against early membership tests + surviving join probes. Coefficients
     // are explicit calibration parameters, not hardware guarantees.
     let payload = f.probe_rows * f.payload_bytes_per_row * p.decode_ns_per_byte;
-    let post = payload + f.probe_rows * p.join_probe_ns_per_row;
+    let downstream =
+        p.join_probe_ns_per_row + f.aggregate_stages as f64 * p.group_aggregate_ns_per_row;
+    let post = payload + f.probe_rows * downstream;
     let payload_fraction = keep + p.fragmentation_penalty.clamp(0.0, 1.0) * (1.0 - keep);
     let early = payload * payload_fraction
         + f.probe_rows * p.dynamic_filter_ns_per_row
-        + f.probe_rows * keep * p.join_probe_ns_per_row;
+        + f.probe_rows * keep * downstream;
     let enabled = keep < p.maximum_dynamic_keep_fraction.clamp(0.0, 1.0)
         && early < post * (1.0 - p.minimum_gain_fraction.clamp(0.0, 1.0));
     Decision {
@@ -70,6 +77,7 @@ mod tests {
             probe_rows: 6_000_000.0,
             probe_distinct_keys: 200_000.0,
             payload_bytes_per_row: 24.0,
+            aggregate_stages: 1,
         };
         assert!(choose_join_filter(&f, &CostParameters::default()).pushdown);
     }
@@ -80,7 +88,24 @@ mod tests {
             probe_rows: 6_000_000.0,
             probe_distinct_keys: 200_000.0,
             payload_bytes_per_row: 24.0,
+            aggregate_stages: 1,
         };
         assert!(!choose_join_filter(&f, &CostParameters::default()).pushdown);
+    }
+
+    #[test]
+    fn pipeline_work_can_reverse_the_same_filter_decision() {
+        let mut f = JoinFilterEstimate {
+            build_rows: 200.0,
+            probe_rows: 6_000_000.0,
+            probe_distinct_keys: 200_000.0,
+            payload_bytes_per_row: 24.0,
+            aggregate_stages: 0,
+        };
+        let no_aggregate = choose_join_filter(&f, &CostParameters::default());
+        f.aggregate_stages = 1;
+        let aggregate = choose_join_filter(&f, &CostParameters::default());
+        assert!(!no_aggregate.pushdown);
+        assert!(aggregate.pushdown);
     }
 }

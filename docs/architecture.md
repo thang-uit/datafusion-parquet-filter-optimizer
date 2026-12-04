@@ -58,6 +58,21 @@ giữ lại dự báo và biên lợi ích đạt ngưỡng. Bộ lọc động 
 cập nhật khi chạy. Dự án chỉ chọn bật lọc trong bộ đọc, không thay thuật toán join
 và không tự tạo đáp án. Predicate bắt buộc và điều kiện nối vẫn được giữ.
 
+Phiên bản mới đếm thêm grouped aggregate ở đường đơn từ scan tới join tạo bộ
+lọc. Khi bộ lọc động được đẩy qua GROUP BY theo khóa nối, lọc ở reader có thể
+tránh cả công việc gom nhóm. Lọc tĩnh SQL vốn đã có FilterExec trước aggregate
+không có khoản tiết kiệm này. Đây là hai trường hợp chi phí khác nhau.
+
+Chỉ tính pha Partial/Single trên dòng đầu vào, không tính lại pha Final trên
+toàn bộ dòng thô. Số dòng dùng để tính chi phí lấy từ scan, không lấy số dòng
+đã giảm sau aggregate. Đường đi qua một join khác chưa được mô hình hóa, nên
+giữ mặc định. Các ước lượng vẫn phụ thuộc dữ liệu, kiểu cột và độ chính xác thống kê.
+
+Các example `calibrate_lookup` và `calibrate_pipeline` đo thành phần trên dữ
+liệu Arrow tổng hợp riêng. Chúng không tự sửa mô hình. Kết quả khác nhau giữa
+microbenchmark và truy vấn đầy đủ cho thấy không thể coi một hệ số ns/dòng là
+hằng số đúng trên mọi dữ liệu. Các hệ số hiện tại vẫn là hệ số phát triển.
+
 Các hệ số mặc định được chỉnh trong giai đoạn phát triển trên SF0.1/SF1 và Taxi
 2025-01. Kết quả trên các dữ liệu này là **kết quả phát triển**, không phải kiểm
 chứng độc lập. Cần khóa mô hình rồi đo SF10/SF30 và các tháng Taxi chưa dùng.

@@ -40,6 +40,9 @@ pub struct CostParameters {
     pub decode_ns_per_byte: f64,
     /// Estimated downstream hash lookup cost for one probe row (ns).
     pub join_probe_ns_per_row: f64,
+    /// Additional work per row for a grouped partial/single aggregate before
+    /// the join consumer. Final aggregation is not charged on raw scan rows.
+    pub group_aggregate_ns_per_row: f64,
     /// Estimated optional early membership-test cost per scanned row (ns).
     pub dynamic_filter_ns_per_row: f64,
     /// Require sparse predicted key coverage as well as a positive cost margin.
@@ -56,7 +59,8 @@ impl Default for CostParameters {
             minimum_gain_fraction: 0.10,
             minimum_rows: 250_000,
             decode_ns_per_byte: 0.25,
-            join_probe_ns_per_row: 15.0,
+            join_probe_ns_per_row: 8.0,
+            group_aggregate_ns_per_row: 24.0,
             dynamic_filter_ns_per_row: 8.0,
             maximum_dynamic_keep_fraction: 0.10,
             minimum_probe_ns: 1_000_000.0,

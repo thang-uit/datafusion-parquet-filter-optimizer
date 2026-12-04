@@ -61,6 +61,35 @@ def exclusive_experiment(function):
 STRATEGIES = ("default", "on", "off", "adaptive", "duckdb", "postgres")
 
 
+def _code_revision():
+    """Record both the Git revision and hashes, including dirty research builds."""
+    try:
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+        dirty = bool(
+            subprocess.check_output(
+                ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT, text=True
+            ).strip()
+        )
+    except (OSError, subprocess.CalledProcessError):
+        revision, dirty = None, None
+    sources = sorted(
+        [
+            *ROOT.glob("crates/**/*.rs"),
+            *ROOT.glob("crates/**/Cargo.toml"),
+            *ROOT.glob("python/**/*.py"),
+            ROOT / "Cargo.toml",
+            ROOT / "pyproject.toml",
+        ]
+    )
+    return {
+        "git_commit": revision,
+        "dirty": dirty,
+        "source_sha256": {str(p.relative_to(ROOT)): sha256(p) for p in sources},
+    }
+
+
 def execute(
     manifest: Path,
     query: Path,
@@ -183,6 +212,7 @@ def run_suite(
     cohorts = ([native] if native else []) + ([["postgres"]] if "postgres" in strategies else [])
     metadata = {
         "created_utc": datetime.now(UTC).isoformat(),
+        "code_revision": _code_revision(),
         "platform": platform.platform(),
         "architecture": platform.machine(),
         "python": platform.python_version(),

@@ -65,53 +65,66 @@ async fn join_filter_uses_statistics_and_preserves_result() {
         writer.write(&batch).unwrap();
         writer.close().unwrap();
     }
-    let query = "SELECT count(*), sum(s.amount) FROM sales s JOIN products p ON s.key=p.key WHERE p.category='rare' AND p.brand='selected'";
-    let mut reference = None;
-    for adaptive in [false, true] {
-        let log: DecisionLog = Arc::new(Mutex::new(Vec::new()));
-        let mut state = SessionStateBuilder::new()
-            .with_config(SessionConfig::new().with_target_partitions(2))
-            .with_default_features();
-        if adaptive {
-            state = state.with_physical_optimizer_rule(Arc::new(FilterOptimizer::new(
-                CostParameters {
-                    minimum_rows: 0,
-                    // The upstream estimator assigns this deliberately tiny
-                    // fixture 20% key coverage. Relax only the test threshold
-                    // to exercise the enabled reader path and check its answer.
-                    maximum_dynamic_keep_fraction: 0.25,
-                    ..Default::default()
-                },
-                Arc::clone(&log),
-            )));
-        }
-        let ctx = SessionContext::new_with_state(state.build());
-        for name in ["products", "sales"] {
-            ctx.register_parquet(
-                name,
-                directory
-                    .path()
-                    .join(format!("{name}.parquet"))
-                    .to_str()
-                    .unwrap(),
-                ParquetReadOptions::default(),
-            )
-            .await
-            .unwrap();
-        }
-        let result = ctx.sql(query).await.unwrap().collect().await.unwrap();
-        let text = pretty_format_batches(&result).unwrap().to_string();
-        if adaptive {
-            assert_eq!(Some(text), reference);
-            let records = log.lock().unwrap();
-            assert!(
-                records
-                    .iter()
-                    .any(|r| r.join_estimate.is_some() && r.decision.pushdown),
-                "expected a selected join filter, got {records:#?}"
-            );
-        } else {
-            reference = Some(text);
+    for (query, expected_stages) in [
+        (
+            "SELECT count(*), sum(s.amount) FROM sales s JOIN products p ON s.key=p.key WHERE p.category='rare' AND p.brand='selected'",
+            0,
+        ),
+        (
+            "SELECT count(*), sum(s.amount) FROM (SELECT key, sum(amount) AS amount FROM sales GROUP BY key) s JOIN products p ON s.key=p.key WHERE p.category='rare' AND p.brand='selected'",
+            1,
+        ),
+    ] {
+        let mut reference = None;
+        for adaptive in [false, true] {
+            let log: DecisionLog = Arc::new(Mutex::new(Vec::new()));
+            let mut state = SessionStateBuilder::new()
+                .with_config(SessionConfig::new().with_target_partitions(2))
+                .with_default_features();
+            if adaptive {
+                state = state.with_physical_optimizer_rule(Arc::new(FilterOptimizer::new(
+                    CostParameters {
+                        minimum_rows: 0,
+                        // The upstream estimator assigns this deliberately tiny
+                        // fixture 20% key coverage. Relax only the test threshold
+                        // to exercise the enabled reader path and check its answer.
+                        maximum_dynamic_keep_fraction: 0.25,
+                        join_probe_ns_per_row: 30.0,
+                        ..Default::default()
+                    },
+                    Arc::clone(&log),
+                )));
+            }
+            let ctx = SessionContext::new_with_state(state.build());
+            for name in ["products", "sales"] {
+                ctx.register_parquet(
+                    name,
+                    directory
+                        .path()
+                        .join(format!("{name}.parquet"))
+                        .to_str()
+                        .unwrap(),
+                    ParquetReadOptions::default(),
+                )
+                .await
+                .unwrap();
+            }
+            let result = ctx.sql(query).await.unwrap().collect().await.unwrap();
+            let text = pretty_format_batches(&result).unwrap().to_string();
+            if adaptive {
+                assert_eq!(Some(text), reference);
+                let records = log.lock().unwrap();
+                assert!(
+                    records.iter().any(|r| r
+                        .join_estimate
+                        .as_ref()
+                        .is_some_and(|e| e.aggregate_stages == expected_stages)
+                        && r.decision.pushdown),
+                    "expected a selected join filter, got {records:#?}"
+                );
+            } else {
+                reference = Some(text);
+            }
         }
     }
 }

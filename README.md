@@ -167,6 +167,16 @@ trắng trên tệp Parquet thật, cùng đường bật pushdown cho bộ lọ
 Kiểm tra Python giữ duplicate, phân biệt NULL/0,
 kiểu text và khác biệt decimal AVG. Benchmark còn kiểm tra kết quả mọi lượt.
 
+Đo riêng chi phí thành phần trên dữ liệu tổng hợp, tách khỏi đợt benchmark chính:
+
+```bash
+cargo run -p datafusion-filter --example calibrate_lookup --release --locked
+cargo run -p datafusion-filter --example calibrate_pipeline --release --locked
+```
+
+Các lệnh này không tự sửa tham số và không dùng SQL TPC-H/Taxi để sinh số liệu.
+Chúng giúp kiểm tra giả thuyết chi phí, không thay thế đo thời gian truy vấn đầy đủ.
+
 ## Nghiên cứu và đóng góp
 
 Không giả định filter pushdown luôn tốt. Các hệ số ban đầu phải được hiệu chỉnh

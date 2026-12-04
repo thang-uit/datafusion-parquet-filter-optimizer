@@ -248,6 +248,9 @@ def decision_table(folder: Path) -> pd.DataFrame:
                     "Miền khóa dò (ước lượng)": estimate["probe_distinct_keys"]
                     if estimate
                     else np.nan,
+                    "Tầng gom nhóm trước join": estimate.get("aggregate_stages", 0)
+                    if estimate
+                    else np.nan,
                     "Chi phí lựa chọn (ms)": decision["selection_ms"],
                     "Lý do": decision["decision"]["reason"],
                     "Điều kiện": decision["predicate"],
@@ -451,8 +454,8 @@ def architecture():
       <text x="42" y="136" font-size="13">Mẫu cột lọc → tỷ lệ giữ lại, độ rải rác, chi phí</text>
       <rect x="25" y="184" width="410" height="104" rx="9" fill="#E0F2F1"/>
       <text x="42" y="210" font-size="16" font-weight="bold">B. Bộ lọc động từ hash join</text>
-      <text x="42" y="235" font-size="13">StatisticsContext → số dòng và miền khóa</text>
-      <text x="42" y="260" font-size="13">Ước lượng tỷ lệ giữ lại, không đọc mẫu Parquet</text>
+      <text x="42" y="235" font-size="13">Thống kê join và toán tử phía sau scan</text>
+      <text x="42" y="260" font-size="13">Ước lượng dữ liệu và công việc tránh được</text>
       <path d="M435 112H468V172H495" fill="none" stroke="#64748B"
        stroke-width="2" marker-end="url(#route-arrow)"/>
       <path d="M435 236H468V172H495" fill="none" stroke="#64748B"
